@@ -1,0 +1,10 @@
+# SITE_ADDRESS 에 도메인을 넣으면 Caddy 가 HTTPS 인증서를 자동으로 받습니다.
+# /api/* 만 Tomcat 으로 보내고 나머지는 404 입니다.
+{$SITE_ADDRESS} {
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		respond "Not Found" 404
+	}
+}
