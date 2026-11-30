@@ -501,6 +501,79 @@ def test_volunteer_writes():
               f"{len(before)}행 -> {len(after)}행")
 
 
+def test_semester_writes():
+    """학기 생성 API. 시작 때 없던 학기는 끝에서 지우고 Semester 가 시작 때와 같은지 확인한다."""
+    print("[학기 생성]")
+    snapshot = "SELECT * FROM Semester ORDER BY semester_id"
+    before = db(snapshot)
+    before_ids = {int(r[0]) for r in before}
+    try:
+        student1, student2, admin, anon = Client(), Client(), Client(), Client()
+        student1.login("student1")
+        student2.login("student2")
+        admin.login("admin")
+        sid1 = int(db("SELECT student_id FROM Account WHERE login_id = 'student1'")[0][0])
+        year = 2090  # 시드에 없는 연도
+
+        status, _, body = student1.call("POST", "/api/me/semesters", {"year": year, "term": 1, "status": "예정"})
+        check("학기 생성 201", status == 201 and body.get("year") == year and body.get("term") == 1
+              and body.get("status") == "예정" and isinstance(body.get("semesterId"), int), (status, body))
+        row = db("SELECT student_id, year, term, status FROM Semester WHERE semester_id = %d", body.get("semesterId") or 0)
+        check("DB에 본인(student1) 학기로 저장", row == [[str(sid1), str(year), "1", "예정"]], row)
+        _, _, listing = student1.call("GET", "/api/me/semesters")
+        check("학기 목록에 포함(응답과 같은 항목)", body in listing and listing[0] == body, listing[:2])
+
+        status, _, body = student1.call("POST", "/api/me/semesters", {"year": year, "term": 1, "status": "재학"})
+        check("같은 연도·학기 -> 409 DUPLICATE", status == 409 and error_code(body) == "DUPLICATE", (status, body))
+        status, _, body = student2.call("POST", "/api/me/semesters", {"year": year, "term": 1, "status": "예정"})
+        check("다른 학생은 같은 연도·학기 가능 201", status == 201, (status, body))
+        status, _, body = student1.call("POST", "/api/me/semesters",
+                                        {"year": year, "term": 2, "status": "예정", "studentId": 2})
+        row = db("SELECT student_id FROM Semester WHERE semester_id = %d", body.get("semesterId") or 0)
+        check("요청의 studentId 는 무시됨", status == 201 and row == [[str(sid1)]], (status, body, row))
+
+        invalid = {
+            "year 누락": {"term": 1, "status": "예정"},
+            "year 1999": {"year": 1999, "term": 1, "status": "예정"},
+            "year 2101": {"year": 2101, "term": 1, "status": "예정"},
+            "year 문자열": {"year": "abc", "term": 1, "status": "예정"},
+            "term 누락": {"year": year, "status": "예정"},
+            "term 0": {"year": year, "term": 0, "status": "예정"},
+            "term 3": {"year": year, "term": 3, "status": "예정"},
+            "status 누락": {"year": year + 1, "term": 1},
+            "status 허용 외 값": {"year": year + 1, "term": 1, "status": "휴학"},
+        }
+        count = db("SELECT COUNT(*) FROM Semester")
+        for label, payload in invalid.items():
+            status, _, body = student1.call("POST", "/api/me/semesters", payload)
+            check(f"학기 생성 거부: {label} -> 400", status == 400 and error_code(body) == "INVALID_REQUEST", (status, body))
+        status, _, body = student1.call("POST", "/api/me/semesters")
+        check("본문 없음 -> 400", status == 400 and error_code(body) == "INVALID_REQUEST", (status, body))
+        status, _, body = student1.call("POST", "/api/me/semesters", {"year": year + 1, "term": 1, "status": "예정"},
+                                        headers={"Origin": "http://localhost:5173"})
+        check("허용되지 않은 Origin -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        check("거부된 요청은 저장되지 않음", db("SELECT COUNT(*) FROM Semester") == count)
+        status, _, body = admin.call("POST", "/api/me/semesters", {"year": year + 1, "term": 1, "status": "예정"})
+        check("관리자가 학기 생성 -> 403", status == 403 and error_code(body) == "FORBIDDEN")
+        status, _, body = anon.call("POST", "/api/me/semesters", {"year": year + 1, "term": 1, "status": "예정"})
+        check("미로그인 학기 생성 -> 401", status == 401 and error_code(body) == "UNAUTHENTICATED")
+
+        # 새 학기에서 바로 수강 등록을 할 수 있다 (생성한 학기가 본인 학기로 인정됨)
+        new_id = int(db("SELECT semester_id FROM Semester WHERE student_id = %d AND year = %d AND term = 1", sid1, year)[0][0])
+        course = int(db("SELECT course_id FROM Course ORDER BY course_id LIMIT 1")[0][0])
+        status, _, body = student1.call("POST", "/api/me/enrollments", {"semesterId": new_id, "courseId": course})
+        check("생성한 학기에 수강 등록 201", status == 201 and body.get("semesterId") == new_id, (status, body))
+    finally:
+        # 수강을 먼저 지워야 학기를 지울 수 있다. 시작 때 없던 학기만 지운다.
+        new_ids = [r[0] for r in db("SELECT semester_id FROM Semester") if int(r[0]) not in before_ids]
+        if new_ids:
+            ids = ",".join(new_ids)
+            db("DELETE FROM Schedule WHERE enrollment_id IN (SELECT enrollment_id FROM Enrollment WHERE semester_id IN (%s))" % ids)
+            db("DELETE FROM Enrollment WHERE semester_id IN (%s)" % ids)
+            db("DELETE FROM Semester WHERE semester_id IN (%s)" % ids)
+        check("테스트 후 Semester 가 시작 때와 같음", db(snapshot) == before)
+
+
 def test_enrollment_writes():
     """수강 등록·성적 수정·시간표 쓰기 API. 시작 때 없던 행은 끝에서 지우고 테이블이 시작 때와 같은지 확인한다.
 
@@ -793,6 +866,7 @@ def main():
     else:
         test_dashboard_without_current_semester()
         test_volunteer_writes()
+        test_semester_writes()
         test_enrollment_writes()
 
     print(f"\n결과: {results['pass']} 통과, {results['fail']} 실패")
