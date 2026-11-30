@@ -131,3 +131,7 @@ python3 backend/scripts/api_test.py
 1. **계산 로직 중복 금지**: 학점 평균(GPA), 이수구분별 학점 합계, 승인 봉사시간, 졸업 충족 여부는 자바 코드에서 별도로 계산하지 않고 `database/`에 정의된 View 및 Stored Procedure 결과를 조회합니다.
 2. **보안 및 비밀값 관리**: DB 계정 정보나 비밀번호는 절대 코드에 직접 작성하거나 Git에 커밋하지 않습니다.
 3. **로컬 DB 동기화**: `database/` 폴더의 SQL 파일이 변경되면 팀원에게 공유하여 각자 로컬 MySQL 환경을 동일하게 유지합니다.
+
+## 배포
+
+서버에 올리는 방법은 [`deploy/README.md`](../deploy/README.md)에 있습니다. 허용할 프론트엔드 출처는 환경 변수 `CORS_ALLOWED_ORIGINS`(쉼표 구분, 기본값 `http://localhost:3000`)로 지정합니다.

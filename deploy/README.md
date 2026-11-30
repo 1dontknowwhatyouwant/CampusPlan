@@ -1,0 +1,109 @@
+# 배포 가이드 (백엔드 + DB)
+
+백엔드 API와 MySQL을 서버 한 대에 Docker Compose로 올리는 방법입니다. 프론트엔드는 별도 호스팅(예: Vercel)에 두고, 이 서버의 API 주소로 연결합니다.
+
+> 이 구성은 로컬 Docker에서 기동·로그인·HTTPS 쿠키(`Secure`) 동작까지 확인했습니다. 실제 GCP 서버와 Vercel에서는 아직 시험하지 않았습니다.
+
+## 1. 구성
+
+```text
+브라우저 ── 프론트엔드(Vercel) ── /api/* 를 넘김(rewrites) ──▶ Caddy(80·443, HTTPS) ──▶ Tomcat(API) ──▶ MySQL
+```
+
+| 서비스 | 이미지 | 바깥 노출 |
+|---|---|---|
+| `caddy` | `caddy:2` | 80, 443 (HTTPS 인증서 자동 발급, `/api/*`만 전달) |
+| `api` | `backend/Dockerfile`로 빌드(Tomcat 10.1 + JDK 17) | 없음 (컨테이너 네트워크 안에서만) |
+| `mysql` | `mysql:8.0` | 없음. `database/`의 SQL 01~06을 처음 한 번 자동 실행 |
+
+- 메모리가 작은 서버용으로 MySQL(`mysql/low-memory.cnf`)과 JVM(`-Xmx192m`) 설정을 줄였습니다. 로컬에서 세 컨테이너가 합쳐 약 410MB를 썼습니다.
+- API는 앱 전용 DB 계정(`campusplan`, `campusplan` DB에만 권한)으로 접속합니다. root 비밀번호는 API에 전달하지 않습니다.
+
+## 2. 서버 준비 (GCP Always Free e2-micro 기준)
+
+아래 무료 조건은 작성 시점에 알고 있던 내용이며 정책이 바뀔 수 있으니 가입 전에 GCP 공식 Free Tier 안내로 확인합니다.
+
+- e2-micro 1대는 미국 리전(us-west1, us-central1, us-east1)에서만 무료입니다. 서울 리전은 무료 대상이 아닙니다. 메모리는 1GB입니다.
+- 카드 등록이 필요하므로 **예산 알림**을 꼭 설정합니다.
+- 방화벽에서 80, 443 포트(TCP)를 허용합니다. 22(SSH) 외에는 열지 않습니다.
+- 외부 IP는 고정으로 예약하는 편이 좋습니다. (고정 IP의 과금 조건도 공식 안내로 확인)
+- 메모리가 모자라므로 **스왑 2GB**를 만듭니다. 이미지 빌드(Maven)에도 필요합니다.
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Docker(Compose 플러그인 포함)와 git, python3을 설치합니다.
+
+## 3. 백엔드 주소(도메인)
+
+HTTPS 인증서를 받으려면 서버 IP를 가리키는 도메인이 필요합니다.
+
+- 도메인이 있으면 A 레코드를 서버 외부 IP로 지정하고 그 이름을 씁니다.
+- 없으면 `sslip.io`처럼 IP를 이름에 넣는 무료 주소(예: `34-1-2-3.sslip.io`)를 쓸 수 있습니다. 여러 사람이 같이 쓰는 도메인이라 인증서 발급 횟수 제한에 걸릴 수 있으니, 실패하면 본인 소유 도메인이나 다른 무료 DDNS를 씁니다.
+
+## 4. 배포 절차
+
+```bash
+git clone <저장소 주소> && cd CampusPlan/deploy
+cp .env.example .env
+nano .env        # 비밀번호 두 개(길고 서로 다르게), SITE_ADDRESS, CORS_ALLOWED_ORIGINS 입력
+```
+
+**먼저 DB만 올리고 테스트 계정 비밀번호를 바꾼 뒤** 나머지를 올립니다. `06_seed_test.sql`의 테스트 계정(`student1`, `student2`, `admin`)은 비밀번호가 저장소에 공개되어 있어서, 바꾸기 전에 API를 열면 누구나 로그인할 수 있습니다.
+
+```bash
+docker compose up -d mysql
+docker compose ps                     # mysql 이 healthy 가 될 때까지 기다림
+python3 scripts/set-password.py admin     # 12자 이상, 화면에 표시되지 않는 입력창
+python3 scripts/set-password.py student1
+python3 scripts/set-password.py student2
+docker compose up -d --build          # API 빌드와 Caddy 기동 (처음에는 수 분)
+```
+
+확인:
+
+```bash
+curl https://<SITE_ADDRESS>/api/health     # {"status":"ok","database":"up"}
+```
+
+- 로그인 계정을 쓰지 않을 계정은 DB에서 삭제하거나 비밀번호를 바꿉니다.
+- `06_seed_test.sql`은 합성 테스트 데이터입니다. 실제 학생 정보가 아닙니다.
+- DB 초기화 SQL은 데이터 볼륨이 비어 있을 때 한 번만 실행됩니다. 스키마가 바뀌면 `docker compose down -v`로 볼륨을 지우고 처음부터 다시 구축합니다(**데이터 삭제**).
+
+## 5. 프론트엔드(Vercel)와 연결
+
+로그인 쿠키가 `SameSite=Lax`라서, 프론트엔드와 API 주소가 다르면 브라우저가 쿠키를 보내지 않습니다. 그래서 프론트에서 `/api/*`를 같은 주소로 호출하고, Next.js가 서버 쪽에서 백엔드로 넘기게 합니다.
+
+```js
+// frontend/next.config.js 예시
+module.exports = {
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${process.env.API_ORIGIN}/api/:path*` }];
+  },
+};
+```
+
+- Vercel 환경 변수 `API_ORIGIN`에 `https://<SITE_ADDRESS>`를 넣습니다.
+- 프론트 코드는 `fetch("/api/...")`처럼 상대 경로로 호출합니다.
+- 서버 `.env`의 `CORS_ALLOWED_ORIGINS`에 프론트 주소(예: `https://campusplan.vercel.app`)를 넣습니다. 상태를 바꾸는 요청은 이 주소의 `Origin`만 통과합니다.
+- 프론트가 쿠키를 받는 주소가 프론트 도메인이 되므로, Vercel의 미리보기 주소(배포마다 바뀜)는 허용 목록에 없으면 403이 납니다. 필요하면 쉼표로 추가합니다.
+- Vercel이 `Origin` 헤더를 백엔드까지 그대로 전달하는지는 실제 배포에서 확인이 필요합니다. 막히면 응답의 403 `FORBIDDEN`을 확인합니다.
+
+## 6. 운영
+
+```bash
+docker compose logs -f api          # 로그
+docker compose pull && docker compose up -d --build   # 코드 갱신 후 재배포
+docker compose stop                 # 중지(데이터 유지)
+docker compose exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" campusplan' > backup.sql   # 백업
+```
+
+## 7. 알려진 한계
+
+- 로그인 시도 횟수 제한이 없고 세션 만료 시간은 Tomcat 기본값(30분)입니다.
+- 서버가 미국에 있으면 한국에서 응답이 느릴 수 있습니다.
+- 메모리 1GB는 시연 규모 기준입니다. 느려지거나 컨테이너가 종료되면 `docker compose logs`와 `free -m`을 확인합니다.
+- `.env`에는 비밀번호가 들어가므로 Git에 올리지 않습니다. (`.gitignore`가 제외함)
