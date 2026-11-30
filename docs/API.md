@@ -1,6 +1,6 @@
 # API 명세 (초안)
 
-CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`이고 나머지(학기 생성)는 구현 전입니다.
+CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
 
 ## 1. 공통 규칙
 
@@ -95,7 +95,7 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | FR-01 | GET | `/api/me` | STUDENT | Student, Department |
 | FR-02 | GET | `/api/courses` | 로그인 | Course |
 | FR-02 | GET | `/api/me/semesters` | STUDENT | Semester |
-| FR-02 | POST | `/api/me/semesters` | STUDENT | Semester (선택 기능) |
+| FR-02 | POST | `/api/me/semesters` | STUDENT | Semester |
 | FR-03 | GET | `/api/me/timetable` | STUDENT | Schedule, Enrollment, Course |
 | FR-03 | POST | `/api/me/enrollments` | STUDENT | Enrollment, `trg_enrollment_insert` |
 | FR-03 | POST | `/api/enrollments/{enrollmentId}/schedules` | STUDENT | Schedule, `trg_schedule_conflict` |
@@ -174,7 +174,7 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 
 #### `GET /api/courses`
 
-과목 목록을 반환합니다. 2026학년도 2학기 개설분 813건이 들어 있으므로 검색과 페이지를 지원합니다.
+과목 목록을 반환합니다. 2026학년도 2학기 개설분 813건이 들어 있으므로 검색과 페이지를 지원합니다. 수강 등록은 학기와 관계없이 이 목록의 과목으로 합니다. `Course`에 개설 연도·학기가 없어 학기별 개설 여부는 구분하지 않으며, 전체 학년도로 확장하려면 과목에 개설 정보를 추가해야 합니다.
 
 | 쿼리 | 설명 | 기본값 |
 | --- | --- | --- |
@@ -208,16 +208,18 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 ]
 ```
 
-#### `POST /api/me/semesters` (선택)
+#### `POST /api/me/semesters`
 
-학기 생성 화면을 만들 때만 구현합니다.
+학기를 만듭니다. `year`, `term`, `status`는 모두 필수입니다. 요청의 `studentId`는 받지 않으며 항상 로그인한 학생의 학기로 만듭니다.
 
 ```json
 { "year": 2026, "term": 2, "status": "재학" }
 ```
 
 - 응답: `201` + 생성된 학기 (위 목록 항목과 같은 형식)
+- 400 `INVALID_REQUEST`: `year`가 2000~2100 정수가 아님(범위는 터무니없는 값을 거르려는 임시값), `term`이 1·2가 아님, `status`가 `예정`/`재학`/`이수`가 아님, 필드 누락
 - 409 `DUPLICATE`: 같은 학생의 같은 연도·학기가 이미 있음
+- 학기 생성은 2026-2에 묶여 있지 않아 다른 학기도 만들 수 있습니다. 단, `재학` 학기는 개수 제한이 없고 시간표·대시보드의 현재 학기는 `재학` 학기 중 가장 최근 것이므로, `재학` 학기를 새로 만들면 그 기본값이 바뀝니다(학기 상태를 바꾸는 API는 아직 없습니다).
 
 ### FR-03 시간표
 
