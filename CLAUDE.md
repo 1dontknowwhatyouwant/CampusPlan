@@ -33,7 +33,7 @@
 - `05_seed_master.sql`의 과목은 2026학년도 2학기 강의시간표 기준 813건입니다. 교양은 필수/선택으로 구분하고, 전공은 구분 없이 `category = '전공'`입니다.
 - 졸업요건 조사 내용(`data_sources/graduation_requirements.md`)은 공식 원문과 최신 개정 여부가 확인되기 전까지 확정 기준이 아닙니다.
 - 입학년도 2026 학과 데이터의 출처 URL이 `admission2028.pdf`를 가리킵니다. 연도·출처 확인이 필요합니다.
-- 로그인은 서버 세션과 쿠키, 별도 `Account` 테이블(`STUDENT`/`ADMIN`), 봉사 승인은 관리자만 하는 것으로 설계가 정해졌고(`docs/API.md`), 로그인·로그아웃·역할 검사는 구현됐습니다. CSRF는 `SameSite=Lax`, 상태 변경 요청의 `Origin` 검사(`CorsFilter`), `application/json` 본문 강제(`JsonUtil.read`)로 막고 토큰은 쓰지 않습니다. 로그인 시도 제한, 세션 만료 시간, 계정 발급 방식은 정해지지 않았습니다. 배포는 서버 한 대에 Docker Compose(`deploy/`)로 올리는 구성을 준비했고 실제 서버에는 아직 올리지 않았습니다. 인증·권한이 구현되기 전에는 안전하다고 표현하지 않습니다.
+- 로그인은 서버 세션과 쿠키, 별도 `Account` 테이블(`STUDENT`/`ADMIN`), 봉사 승인은 관리자만 하는 것으로 설계가 정해졌고(`docs/API.md`), 로그인·로그아웃·역할 검사는 구현됐습니다. CSRF는 `SameSite=Lax`, 상태 변경 요청의 `Origin` 검사(`CorsFilter`), `application/json` 본문 강제(`JsonUtil.read`)로 막고 토큰은 쓰지 않습니다. 로그인 시도는 계정당 5회로 제한하고(15분 잠금, `LoginAttemptLimiter`), 세션 만료 시간과 계정 발급 방식은 정해지지 않았습니다. 배포는 서버 한 대에 Docker Compose(`deploy/`)로 구성해 GCP VM에 올려 시험했습니다. 인증·권한이 구현되기 전에는 안전하다고 표현하지 않습니다.
 - `06_seed_test.sql`의 로그인 계정(`student1`, `student2`, `admin`)은 개발·시연용 테스트 계정이며 테스트 비밀번호는 그 파일 주석에 있습니다. 실제 계정이 아닙니다.
 
 ## 알려진 문제
@@ -42,7 +42,7 @@
 - `06_seed_test.sql`은 초기화 전용이라 같은 DB에 두 번 실행하면 키 중복 오류가 납니다. 스키마가 바뀌면 개발용 DB를 `DROP DATABASE campusplan;` 후 다시 구축합니다.
 - 백엔드 테스트는 API 시나리오 스크립트(`backend/scripts/api_test.py`, 응답을 DB 직접 조회와 대조)뿐이고 JUnit 단위 테스트는 없습니다. 쓰기 테스트는 봉사·학기·수강·시간표 API에 있으며, 만든 행만 지우고 복원을 확인합니다(DB를 바꾸지 않으려면 `--read-only`).
 - 백엔드 코드를 바꾸면 PR 전에 `python3 backend/scripts/api_test.py`를 실행합니다.
-- 로그인 시도 횟수 제한이 없고 세션 만료 시간은 Tomcat 기본값입니다.
+- 로그인 시도 제한(5회, 15분 잠금)은 서버 메모리에만 있어 서버를 다시 시작하면 풀리고, 세션 만료 시간은 Tomcat 기본값입니다.
 - DB 연결 풀이 없어 요청마다 연결을 새로 엽니다(요청당 1~2번). 시연 규모에서는 문제가 없어 보류했고, 배포하거나 느려지면 `DBConnectionManager`에 HikariCP를 도입합니다(DAO는 바꾸지 않음).
 
 ## 작업 시 참고

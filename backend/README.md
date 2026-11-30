@@ -50,7 +50,7 @@ backend/
         │   │   └── AdminStudentServlet.java # 관리자 학생별 일괄 승인 (/api/admin/students/*)
         │   ├── dao/                         # DB 접근 계층 (PreparedStatement / CallableStatement)
         │   ├── dto/                         # 요청/응답 JSON 데이터 객체 (ErrorResponse 등)
-        │   └── util/                        # JsonUtil, Validator, ApiException, SqlErrorMapper
+        │   └── util/                        # JsonUtil, Validator, ApiException, SqlErrorMapper, PasswordHasher, LoginAttemptLimiter
         └── webapp/
             └── WEB-INF/
                 └── web.xml                  # 서블릿 및 필터 설정
@@ -102,6 +102,7 @@ python3 backend/scripts/api_test.py
 - [x] `HealthServlet` (`GET /api/health`) 작성 후 로컬 Tomcat에서 DB 연결 정상 여부 테스트
 
 ### Step 2-1. 로그인·권한
+- [x] `LoginAttemptLimiter`: 계정당 로그인 시도 5회 제한(15분 잠금, 서버 메모리). 비밀번호를 검증하기 전에 시도를 먼저 세서 동시 요청으로도 한도를 넘지 못하게 함
 - [x] `PasswordHasher`(PBKDF2-HMAC-SHA256), `AccountDao`: `Account` 조회와 비밀번호 검증. 계정이 없을 때도 같은 계산 비용을 쓰고 실패 응답은 같은 메시지로 통일
 - [x] `AuthServlet`: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. 로그인 시 기존 세션을 버리고 새 세션 생성(세션 고정 방지)
 - [x] `AuthFilter`: 로그인 여부와 역할 검사(`/api/me/**`, `/api/enrollments/**`, `/api/schedules/**`는 `STUDENT`, `/api/admin/**`는 `ADMIN`). 필터 순서(CORS → 인증)와 세션 쿠키 설정(`HttpOnly`, `SameSite=Lax`)은 `web.xml`
