@@ -25,7 +25,8 @@
     </filter-mapping>
 
     <!-- 세션 쿠키: JavaScript 에서 읽을 수 없게(HttpOnly) 하고 SameSite=Lax 로 둡니다.
-         Secure 는 로컬 개발이 http 라서 설정하지 않습니다. 배포 시 https 와 함께 정합니다. -->
+         Secure 는 여기서 고정하지 않습니다. 요청이 https 로 들어온 것으로 확인되면 Tomcat 이 자동으로 붙입니다.
+         (배포: 프록시가 보낸 X-Forwarded-Proto 를 Tomcat 의 RemoteIpValve 가 읽는다. backend/Dockerfile 참고) -->
     <session-config>
         <cookie-config>
             <http-only>true</http-only>
