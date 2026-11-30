@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,26 @@ public class SemesterDao {
     public Optional<SemesterItem> findCurrent(int studentId) {
         return query(COLUMNS + "WHERE student_id = ? AND status = '재학' ORDER BY year DESC, term DESC LIMIT 1",
                 studentId).stream().findFirst();
+    }
+
+    /** 학기 생성. 같은 학생의 같은 연도·학기가 있으면 409 DUPLICATE (SqlErrorMapper) */
+    public SemesterItem insert(int studentId, int year, int term, String status) {
+        try (Connection connection = DBConnectionManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "INSERT INTO Semester (student_id, year, term, status) VALUES (?, ?, ?, ?)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, studentId);
+            statement.setInt(2, year);
+            statement.setInt(3, term);
+            statement.setString(4, status);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return new SemesterItem(keys.getInt(1), year, term, status);
+            }
+        } catch (SQLException e) {
+            throw SqlErrorMapper.toApiException(e);
+        }
     }
 
     private List<SemesterItem> query(String sql, int... params) {
