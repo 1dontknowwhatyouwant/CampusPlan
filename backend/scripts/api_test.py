@@ -512,6 +512,31 @@ def test_volunteer_writes():
               (hours_before, hours_after))
         status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/approve")
         check("재승인 -> 409 INVALID_STATE", status == 409 and error_code(body) == "INVALID_STATE", (status, body))
+
+        # 승인 취소 (승인 -> 대기)
+        status, _, body = student1.call("POST", f"/api/admin/volunteers/{rid}/cancel-approval")
+        check("학생이 승인 취소 -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/cancel-approval",
+                                     headers={"Origin": "http://localhost:5173"})
+        check("허용되지 않은 Origin 승인 취소 -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        row = db("SELECT status FROM VolunteerRecord WHERE record_id = %d", rid)
+        check("거부된 승인 취소는 상태 그대로", row == [["승인"]], row)
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/cancel-approval")
+        check("승인 취소 200", status == 200 and body == {"recordId": rid, "status": "대기"}, (status, body))
+        row = db("SELECT status, approved_at IS NULL FROM VolunteerRecord WHERE record_id = %d", rid)
+        check("DB 대기 상태·승인 시각 비움", row == [["대기", "1"]], row)
+        hours_cancelled = student1.call("GET", "/api/me/volunteers")[2]["approvedHours"]
+        check("승인 취소 후 승인 시간 합계가 원래대로 (View)", hours_cancelled == hours_before,
+              (hours_before, hours_cancelled))
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/cancel-approval")
+        check("대기 내역 승인 취소 -> 409 INVALID_STATE", status == 409 and error_code(body) == "INVALID_STATE",
+              (status, body))
+        status, _, body = admin.call("POST", "/api/admin/volunteers/999999/cancel-approval")
+        check("없는 내역 승인 취소 -> 404", status == 404 and error_code(body) == "NOT_FOUND", (status, body))
+        status, _, body = admin.call("GET", f"/api/admin/volunteers/{rid}/cancel-approval")
+        check("승인 취소 경로에 GET -> 405", status == 405 and error_code(body) == "METHOD_NOT_ALLOWED", (status, body))
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/approve")
+        check("취소 후 다시 승인 200", status == 200 and body.get("status") == "승인", (status, body))
         status, _, body = admin.call("POST", "/api/admin/volunteers/999999/approve")
         check("없는 내역 승인 -> 404", status == 404 and error_code(body) == "NOT_FOUND", (status, body))
         status, _, body = admin.call("POST", "/api/admin/volunteers/abc/approve")
