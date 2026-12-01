@@ -1,6 +1,6 @@
 package com.campusplan.dto;
 
-/** POST /api/admin/volunteers/{recordId}/approve 응답 */
+/** POST /api/admin/volunteers/{recordId}/approve, .../cancel-approval 응답 */
 public class ApproveResult {
 
     private final int recordId;

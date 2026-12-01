@@ -148,13 +148,23 @@ public class VolunteerDao {
      * 없는 내역이면 404, 이미 처리된 내역이면 409 INVALID_STATE.
      */
     public void approve(int recordId) {
+        changeStatus("{CALL ApproveVolunteer(?, ?)}", recordId, "이미 처리된 봉사 내역입니다.");
+    }
+
+    /** 승인된 내역 1건을 대기로 되돌린다. 승인 상태가 아니면 409 INVALID_STATE. */
+    public void cancelApproval(int recordId) {
+        changeStatus("{CALL CancelVolunteerApproval(?, ?)}", recordId, "승인된 봉사 내역만 승인을 취소할 수 있습니다.");
+    }
+
+    /** (IN record_id, OUT updated) 형식의 상태 변경 프로시저를 호출한다. 0건이면 404 또는 409. */
+    private void changeStatus(String sql, int recordId, String invalidStateMessage) {
         try (Connection connection = DBConnectionManager.getConnection();
-             CallableStatement call = connection.prepareCall("{CALL ApproveVolunteer(?, ?)}")) {
+             CallableStatement call = connection.prepareCall(sql)) {
             call.setInt(1, recordId);
             call.registerOutParameter(2, Types.INTEGER);
             call.execute();
             if (call.getInt(2) == 0) {
-                // 프로시저는 '없음'과 '이미 처리됨'을 구분하지 않으므로 존재 여부를 따로 확인한다.
+                // 프로시저는 '없음'과 '상태가 맞지 않음'을 구분하지 않으므로 존재 여부를 따로 확인한다.
                 try (PreparedStatement select = connection.prepareStatement(FIND_ONE)) {
                     select.setInt(1, recordId);
                     try (ResultSet rs = select.executeQuery()) {
@@ -163,7 +173,7 @@ public class VolunteerDao {
                         }
                     }
                 }
-                throw new ApiException(409, "INVALID_STATE", "이미 처리된 봉사 내역입니다.");
+                throw new ApiException(409, "INVALID_STATE", invalidStateMessage);
             }
         } catch (SQLException e) {
             throw SqlErrorMapper.toApiException(e);
