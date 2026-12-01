@@ -1,6 +1,6 @@
 # API 명세 (초안)
 
-CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
+CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/volunteers/{recordId}/cancel-approval`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
 
 ## 1. 공통 규칙
 
@@ -66,7 +66,7 @@ CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. 
 | 405 | `METHOD_NOT_ALLOWED` | 해당 경로에서 지원하지 않는 HTTP 메서드 |
 | 409 | `SCHEDULE_CONFLICT` | 시간표 충돌 (트리거 `trg_schedule_conflict`의 `SQLSTATE 45000`) |
 | 409 | `DUPLICATE` | 유니크 제약 위반 (같은 학기에 같은 과목 중복 등록 등) |
-| 409 | `INVALID_STATE` | 이미 처리된 봉사 내역을 다시 승인하는 등 현재 상태에서 할 수 없는 요청 |
+| 409 | `INVALID_STATE` | 이미 처리된 봉사 내역을 다시 승인하거나, 승인되지 않은 내역의 승인을 취소하는 등 현재 상태에서 할 수 없는 요청 |
 | 409 | `CONCURRENT_UPDATE` | 동시에 처리된 다른 요청과 잠금이 엇갈려 DB가 트랜잭션을 취소함(MySQL 교착 상태 1213). 다시 보내면 처리될 수 있음 |
 | 500 | `INTERNAL_ERROR` | 그 외 서버 오류 (DB 오류 메시지는 응답에 그대로 싣지 않음) |
 
@@ -110,6 +110,7 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | FR-05 | GET | `/api/admin/volunteers` | ADMIN | VolunteerRecord, Student |
 | FR-05 | POST | `/api/admin/students/{studentId}/volunteers/approve-all` | ADMIN | `ApproveAllPendingVolunteer` |
 | FR-05 | POST | `/api/admin/volunteers/{recordId}/approve` | ADMIN | `ApproveVolunteer` |
+| FR-05 | POST | `/api/admin/volunteers/{recordId}/cancel-approval` | ADMIN | `CancelVolunteerApproval` |
 | FR-06 | GET | `/api/me/graduation-check` | STUDENT | `GraduationCheck` |
 | FR-07 | GET | `/api/me/dashboard` | STUDENT | 위 조회를 묶어서 반환 |
 
@@ -433,6 +434,19 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 - `반려` 처리 기능은 만들지 않습니다.
 - 누가 승인했는지는 DB에 기록하지 않습니다 (`VolunteerRecord`에 승인자 컬럼이 없음).
 
+#### `POST /api/admin/volunteers/{recordId}/cancel-approval` (관리자)
+
+승인된 봉사 내역 1건의 승인을 취소합니다 (`CancelVolunteerApproval`). 상태를 `대기`로 되돌리고 `approvedAt`을 지우므로 승인 봉사시간(`VolunteerSummary`)과 졸업 진단에서 빠집니다. 요청 본문은 없습니다. 잘못 누른 승인을 되돌리는 용도이며, 취소한 내역은 다시 승인할 수 있습니다.
+
+```json
+{ "recordId": 7, "status": "대기" }
+```
+
+- 403 `FORBIDDEN`: 학생 계정, 허용되지 않은 출처
+- 404 `NOT_FOUND`: 내역이 없음
+- 409 `INVALID_STATE`: `승인` 상태가 아닌 내역 (`대기`·`반려`)
+- 취소 이력(누가 언제 취소했는지)은 남지 않습니다.
+
 ### FR-06 졸업요건 진단
 
 #### `GET /api/me/graduation-check`
@@ -518,7 +532,7 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | --- | --- |
 | 로그인 보안 보강 | 로그인 시도는 계정당 5회로 제한합니다(위 `POST /api/auth/login`). CSRF 토큰, 세션 만료 시간, 비밀번호 변경은 정해지지 않았습니다. CSRF는 `SameSite=Lax` 쿠키, 상태 변경 요청의 `Origin` 검사, `application/json` 본문 강제로 방어하며 토큰 방식은 쓰지 않습니다. 허용 출처는 환경 변수 `CORS_ALLOWED_ORIGINS`(쉼표 구분, 기본값 `http://localhost:3000`)로 지정합니다. 상용 수준의 인증은 범위 밖입니다. |
 | 계정 발급 | 회원가입·계정 생성 화면은 없고 시드 데이터로 만듭니다. 실제 학생 계정을 어떻게 만들지는 정해지지 않았습니다. |
-| 승인자 기록 | 누가 승인했는지 `VolunteerRecord`에 저장하지 않습니다. 필요하면 승인자 컬럼과 프로시저 수정이 필요합니다. |
+| 승인자 기록 | 누가 승인·승인 취소했는지 `VolunteerRecord`에 저장하지 않습니다. 필요하면 승인자 컬럼과 프로시저 수정이 필요합니다. |
 | 배포 | 서버 한 대에 Docker Compose로 올리는 구성(`deploy/`)으로 GCP VM에 올려 시험했습니다. 쿠키의 `Secure`는 프록시가 https 요청임을 알려 주면 Tomcat이 붙이고, CORS 허용 출처는 환경 변수로 지정합니다. |
 | 학기 상태값 | `예정`/`재학`/`이수`는 임시 가정입니다. "현재 학기" 선택 기준이 바뀌면 시간표·대시보드 기본값도 바뀝니다. |
 | 교양 세부 기준 | 교양필수·교양선택 세부 학점, 필수과목 규칙은 DB에 없어 `graduation-check`에 나오지 않습니다. |
