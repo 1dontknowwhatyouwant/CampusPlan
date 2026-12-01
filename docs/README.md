@@ -6,6 +6,7 @@
 
 - [요구사항 정의](REQUIREMENTS.md)
 - [API 명세](API.md)
+- [화면 설계](screens.md)
 
 ## 협업 규칙
 
