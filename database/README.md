@@ -23,7 +23,7 @@ database/
 ├── routines/
 │   ├── README.md
 │   ├── 02_triggers.sql               # 이수 여부·학점 집계 트리거
-│   ├── 03_procedures.sql             # 봉사활동 일괄 승인 프로시저
+│   ├── 03_procedures.sql             # 봉사활동 승인·일괄 승인·승인 취소 프로시저
 │   └── 04_views.sql                  # 졸업요건 진단 뷰
 └── seeds/
     ├── README.md
@@ -43,7 +43,7 @@ database/
 
 - **Trigger**: 성적 입력·변경에 따른 이수 여부(`Enrollment.completed`) 판별, 같은 학기 시간표 충돌 방지.
 - **Function**: `fn_is_completed_grade` — 성적의 이수 여부 판정 기준을 한 곳에서 관리.
-- **Stored Procedure**: `ApproveVolunteer`(1건 승인), `ApproveAllPendingVolunteer`(학생의 대기 봉사 일괄 승인 후 승인 건수·누적 시간 반환).
+- **Stored Procedure**: `ApproveVolunteer`(1건 승인), `ApproveAllPendingVolunteer`(학생의 대기 봉사 일괄 승인 후 승인 건수·누적 시간 반환), `CancelVolunteerApproval`(승인된 1건을 대기로 되돌림, 승인 시각 삭제).
 - **View**: `CreditSummary`(재수강은 과목당 1회만 인정해 학점 집계), `VolunteerSummary`(승인 봉사시간), `GraduationCheck`(학생별 졸업 규칙 충족 여부, `is_verified`로 공식 확인 여부 구분).
 
 ### 공식 확인 전 임시 가정
