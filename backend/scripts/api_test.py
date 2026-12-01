@@ -23,6 +23,7 @@ import http.cookiejar
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -175,6 +176,62 @@ def test_public_and_auth():
     check("재로그인 후 이전 세션 무효", old_id != new_id and status == 401)
     status, _, _ = Client().call("GET", "/api/auth/me", headers={"Cookie": f"JSESSIONID={new_id}"})
     check("재로그인 후 새 세션 유효", status == 200)
+
+
+def test_login_lockout():
+    """로그인 시도 5회 제한. 임시 관리자 계정을 만들어 쓰고 끝나면 지운다(기존 계정은 건드리지 않는다)."""
+    print("[로그인 시도 횟수 제한]")
+    # 잠금 상태는 서버 메모리에 15분 남으므로, 다시 실행해도 영향이 없게 실행마다 다른 아이디를 쓴다.
+    login_id = "lockout-" + secrets.token_hex(4)
+    db("DELETE FROM Account WHERE login_id = '%s'" % login_id)
+    # admin 의 비밀번호 해시를 복사해 같은 비밀번호로 로그인되는 임시 관리자 계정을 만든다.
+    db("INSERT INTO Account (login_id, password_hash, role, student_id) "
+       "SELECT '%s', password_hash, 'ADMIN', NULL FROM Account WHERE login_id = 'admin'" % login_id)
+    try:
+        c = Client()
+        codes = []
+        for _ in range(4):
+            status, _, body = c.login(login_id, "wrong-password")
+            codes.append((status, error_code(body)))
+        check("1~4번째 실패는 401 INVALID_CREDENTIALS", codes == [(401, "INVALID_CREDENTIALS")] * 4, codes)
+
+        status, _, body = c.login(login_id, "wrong-password")
+        check("5번째 실패는 바로 429 TOO_MANY_ATTEMPTS", status == 429 and error_code(body) == "TOO_MANY_ATTEMPTS", (status, body))
+        check("잠금 메시지에 분 단위 남은 시간", isinstance(body, dict) and "15분" in body["error"]["message"], body)
+
+        status, _, body = c.login(login_id)
+        check("잠긴 동안은 올바른 비밀번호도 429", status == 429 and error_code(body) == "TOO_MANY_ATTEMPTS", (status, body))
+        status, _, _ = c.call("GET", "/api/auth/me")
+        check("잠긴 동안 세션이 만들어지지 않음(me 401)", status == 401)
+
+        # 입력 아이디의 대소문자가 달라도 같은 계정으로 세어진다 (DB 가 대소문자를 구분하지 않는 경우의 우회 방지)
+        status, _, body = c.login(login_id.upper())
+        check("대소문자를 바꿔도 같은 계정의 잠금이 적용됨", status == 429, (status, body))
+
+        other = Client()
+        status, _, body = other.login("admin")
+        check("다른 계정(admin)은 영향 없음", status == 200 and body.get("role") == "ADMIN", (status, body))
+
+        # 성공하면 횟수가 지워진다: 새 임시 계정으로 4번 실패 후 성공하고, 다시 4번 실패해도 잠기지 않아야 한다.
+        db("DELETE FROM Account WHERE login_id = '%s'" % login_id)
+        db("INSERT INTO Account (login_id, password_hash, role, student_id) "
+           "SELECT '%s', password_hash, 'ADMIN', NULL FROM Account WHERE login_id = 'admin'" % (login_id + "-2"))
+        c2 = Client()
+        for _ in range(4):
+            c2.login(login_id + "-2", "wrong-password")
+        status, _, _ = c2.login(login_id + "-2")
+        check("4번 실패 뒤 올바른 비밀번호로 로그인 성공", status == 200, status)
+        codes = [c2.login(login_id + "-2", "wrong-password")[0] for _ in range(4)]
+        check("성공 뒤에는 횟수가 새로 시작됨(4번 실패까지 401)", codes == [401] * 4, codes)
+
+        status, _, body = Client().login("no-such-user-lockout", "wrong-password")
+        for _ in range(7):
+            status, _, body = Client().login("no-such-user-lockout", "wrong-password")
+        check("없는 아이디는 몇 번을 시도해도 401 (아이디 존재 여부가 드러나지 않음)",
+              status == 401 and error_code(body) == "INVALID_CREDENTIALS", (status, body))
+    finally:
+        db("DELETE FROM Account WHERE login_id IN ('%s', '%s')" % (login_id, login_id + "-2"))
+        check("임시 계정이 지워짐", db("SELECT COUNT(*) FROM Account WHERE login_id LIKE 'lockout-%'")[0][0] == "0")
 
 
 def test_cors():
@@ -868,6 +925,7 @@ def main():
         test_volunteer_writes()
         test_semester_writes()
         test_enrollment_writes()
+        test_login_lockout()
 
     print(f"\n결과: {results['pass']} 통과, {results['fail']} 실패")
     sys.exit(1 if results["fail"] else 0)

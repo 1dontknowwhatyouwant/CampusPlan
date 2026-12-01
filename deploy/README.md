@@ -103,7 +103,7 @@ docker compose exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" campu
 
 ## 7. 알려진 한계
 
-- 로그인 시도 횟수 제한이 없고 세션 만료 시간은 Tomcat 기본값(30분)입니다.
+- 로그인 시도는 계정당 5회로 제한하고 15분 동안 잠급니다. 이 제한은 서버 메모리에만 있어 컨테이너를 다시 시작하면 풀립니다. 세션 만료 시간은 Tomcat 기본값(30분)입니다.
 - 서버가 미국에 있으면 한국에서 응답이 느릴 수 있습니다.
 - 메모리 1GB는 시연 규모 기준입니다. 느려지거나 컨테이너가 종료되면 `docker compose logs`와 `free -m`을 확인합니다.
 - `.env`에는 비밀번호가 들어가므로 Git에 올리지 않습니다. (`.gitignore`가 제외함)
