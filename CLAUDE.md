@@ -42,7 +42,7 @@
 - `06_seed_test.sql`은 초기화 전용이라 같은 DB에 두 번 실행하면 키 중복 오류가 납니다. 스키마가 바뀌면 개발용 DB를 `DROP DATABASE campusplan;` 후 다시 구축합니다.
 - 백엔드 테스트는 API 시나리오 스크립트(`backend/scripts/api_test.py`, 응답을 DB 직접 조회와 대조)뿐이고 JUnit 단위 테스트는 없습니다. 쓰기 테스트는 봉사·학기·수강·시간표 API에 있으며, 만든 행만 지우고 복원을 확인합니다(DB를 바꾸지 않으려면 `--read-only`).
 - 백엔드 코드를 바꾸면 PR 전에 `python3 backend/scripts/api_test.py`를 실행합니다.
-- `03_procedures.sql`에 `CancelVolunteerApproval`(승인 취소)이 추가됐습니다. 이미 만든 DB(로컬·배포 서버)에는 `03_procedures.sql`을 `mysql` CLI로 다시 실행해야 합니다(재실행 가능, 데이터 유지). 로컬 DB에는 적용됨, 배포 서버는 아직.
+- `03_procedures.sql`에 `CancelVolunteerApproval`(승인 취소)이 추가됐습니다. 이미 만든 DB(로컬·배포 서버)에는 `03_procedures.sql`을 `mysql` CLI로 다시 실행해야 합니다(재실행 가능, 데이터 유지). 로컬 DB와 배포 서버(2026-12-01 확인)에는 적용됨.
 - 로그인 시도 제한(5회, 15분 잠금)은 서버 메모리에만 있어 서버를 다시 시작하면 풀리고, 세션 만료 시간은 Tomcat 기본값입니다.
 - DB 연결 풀이 없어 요청마다 연결을 새로 엽니다(요청당 1~2번). 시연 규모에서는 문제가 없어 보류했고, 배포하거나 느려지면 `DBConnectionManager`에 HikariCP를 도입합니다(DAO는 바꾸지 않음).
 
