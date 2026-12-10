@@ -60,9 +60,11 @@ npm run dev
 src/
   app/
     login/              로그인
+    signup/             회원가입
     (student)/          dashboard, timetable, grades, volunteers, graduation (학생 화면, 공통 메뉴)
     admin/volunteers/   봉사 승인 (관리자)
   components/
+    AuthLayout.tsx      로그인·회원가입 화면 공통 틀
     AppShell.tsx        메뉴와 역할 확인 (넓은 화면 왼쪽 메뉴, 좁은 화면 위쪽 메뉴)
     TimetableGrid.tsx   월~토 × 교시 격자
     ui.tsx              카드, 배지, 진행 막대, 오류·빈 상태 등 공통 부품
@@ -73,7 +75,7 @@ src/
     types.ts            docs/API.md 응답 형식
 ```
 
-화면 경로는 `/login`, `/dashboard`, `/timetable`, `/grades`, `/volunteers`, `/graduation`, `/admin/volunteers`입니다(자세한 내용은 [화면 설계](../docs/screens.md)). 구현 진행에 따라 폴더 구조는 바뀔 수 있습니다.
+화면 경로는 `/login`, `/signup`, `/dashboard`, `/timetable`, `/grades`, `/volunteers`, `/graduation`, `/admin/volunteers`입니다(자세한 내용은 [화면 설계](../docs/screens.md)). 구현 진행에 따라 폴더 구조는 바뀔 수 있습니다.
 
 ## 디자인
 

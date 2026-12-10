@@ -1,6 +1,6 @@
 # API 명세 (초안)
 
-CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/volunteers/{recordId}/cancel-approval`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
+CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/signup`, `/api/auth/logout`, `/api/auth/me`), `GET /api/departments`, `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/volunteers/{recordId}/cancel-approval`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
 
 ## 1. 공통 규칙
 
@@ -16,7 +16,7 @@ CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. 
 | 프론트엔드 | 요청에 쿠키를 포함해야 합니다(`fetch`의 `credentials: "include"`). 백엔드는 `http://localhost:3000`에서 온 요청만 쿠키 포함 요청으로 허용합니다. |
 | 출처 검사 (CSRF) | 상태를 바꾸는 요청(POST/PUT/PATCH/DELETE)에 `Origin` 헤더가 있고 `http://localhost:3000`이 아니면 403 `FORBIDDEN`입니다. `SameSite=Lax`는 다른 사이트의 요청만 막고, `localhost`의 다른 포트처럼 같은 사이트로 취급되는 출처에서는 쿠키가 전송되기 때문입니다. `Origin`이 없는 요청(curl 등)은 통과합니다. |
 | 요청 본문 | 본문이 있는 요청은 `Content-Type: application/json`이어야 하며, 아니면 400 `INVALID_REQUEST`입니다. |
-| 인증이 필요 없는 API | `GET /api/health`, `POST /api/auth/login` |
+| 인증이 필요 없는 API | `GET /api/health`, `POST /api/auth/login`, `POST /api/auth/signup`, `GET /api/departments` |
 
 | 구분 | 경로 | 접근 가능한 역할 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. 
 
 - **소유권 검사**: 경로에 ID가 있는 수강·시간표 API는 해당 항목이 로그인한 학생의 것인지 확인합니다. 남의 항목이거나 없는 항목이면 구분 없이 404 `NOT_FOUND`를 반환해 존재 여부를 드러내지 않습니다.
 - **봉사 승인**: 승인은 `ADMIN`만 할 수 있고, 학생은 내역을 등록만 합니다.
-- **계정 발급**: 회원가입 기능은 없습니다. 계정은 시드 데이터로 만듭니다.
+- **계정 발급**: 학생은 회원가입(`POST /api/auth/signup`)으로 계정을 만들고 바로 사용합니다. 관리자 계정은 시드 데이터로만 만듭니다.
 
 ### 기본 형식
 
@@ -61,6 +61,7 @@ CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. 
 | 401 | `UNAUTHENTICATED` | 로그인하지 않았거나 세션이 만료됨 |
 | 401 | `INVALID_CREDENTIALS` | 로그인 실패 (아이디가 없거나 비밀번호가 틀림. 어느 쪽인지 알려 주지 않음) |
 | 429 | `TOO_MANY_ATTEMPTS` | 한 계정에서 로그인 시도가 5회에 이르러 15분 동안 잠김 |
+| 429 | `TOO_MANY_SIGNUPS` | 서버 전체의 회원가입이 10분에 30건에 이름 |
 | 403 | `FORBIDDEN` | 로그인했지만 이 API를 쓸 수 없는 역할 (학생이 관리자 API 호출, 관리자가 학생 API 호출), 허용되지 않은 출처(`Origin`)의 상태 변경 요청 |
 | 404 | `NOT_FOUND` | 학생·학기·과목·수강·봉사 내역이 없거나 본인의 것이 아님, 존재하지 않는 경로 |
 | 405 | `METHOD_NOT_ALLOWED` | 해당 경로에서 지원하지 않는 HTTP 메서드 |
@@ -84,6 +85,9 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | `hours` | 0보다 크고 소수 첫째 자리까지, 9999.9 이하 (DB `DECIMAL(5,1)`) |
 | `activityDate` | `yyyy-MM-dd` 형식의 실제 있는 날짜 |
 | `activityName` | 비어 있지 않은 문자열, 100자 이하 |
+| `loginId` (가입) | 영문·숫자·밑줄(`_`) 4~30자. 대소문자만 다른 아이디는 같은 아이디로 봄 |
+| `password` (가입) | 8자 이상 200자 이하 |
+| `name` (가입) | 비어 있지 않은 문자열, 50자 이하 (앞뒤 공백 제거) |
 
 ## 2. 엔드포인트 요약
 
@@ -91,6 +95,8 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | --- | --- | --- | --- | --- |
 | 공통 | GET | `/api/health` | 없음 | (DB 연결 확인) |
 | 인증 | POST | `/api/auth/login` | 없음 | Account |
+| 인증 | POST | `/api/auth/signup` | 없음 | Department, Student, Account |
+| 인증 | GET | `/api/departments` | 없음 | Department |
 | 인증 | POST | `/api/auth/logout` | 로그인 | (세션 종료) |
 | 인증 | GET | `/api/auth/me` | 로그인 | Account |
 | FR-01 | GET | `/api/me` | STUDENT | Student, Department |
@@ -150,6 +156,32 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
   - 횟수는 입력한 아이디가 아니라 DB에 저장된 계정으로 셉니다. (대소문자 등이 달라도 같은 계정으로 찾아지는 경우를 우회로 쓰지 못하게)
   - 없는 아이디는 세지 않으므로 계속 401입니다. 잠금은 서버 메모리에만 있어 서버를 다시 시작하면 풀립니다.
   - 다른 사람이 일부러 틀린 비밀번호를 보내 그 계정을 잠글 수 있습니다. 시연 규모에서 받아들인 한계입니다.
+
+#### `POST /api/auth/signup`
+
+학생 계정을 만듭니다. 학생(`Student`)과 그 학생의 `STUDENT` 계정(`Account`)을 한 트랜잭션으로 만들고, 바로 로그인 세션을 만들어 `201`로 로그인 응답과 같은 형식을 돌려줍니다. 입학년도는 고른 학과(`Department`)의 입학년도를 씁니다. 관리자 계정은 만들 수 없습니다.
+
+```json
+{ "loginId": "newstudent", "password": "...", "name": "홍길동", "departmentId": 95 }
+```
+
+```json
+{ "loginId": "newstudent", "role": "STUDENT", "studentId": 3, "name": "홍길동" }
+```
+
+- 400 `INVALID_REQUEST`: 값 누락, 형식 오류(위 입력 검증), 없는 `departmentId`
+- 409 `DUPLICATE`: 이미 사용 중인 아이디 (대소문자만 다른 아이디 포함, DB 정렬 규칙 기준)
+- 429 `TOO_MANY_SIGNUPS`: 서버 전체에서 10분에 30건까지만 받습니다(임시값). 배포 구성에서는 요청이 Vercel을 거쳐 서버가 사용자 IP를 알 수 없어 사용자별로 세지 않습니다. 횟수는 서버 메모리에만 있습니다.
+- 403 `FORBIDDEN`: 허용되지 않은 출처(`Origin`)
+- 공개 서버라 누구나 계정을 만들 수 있습니다. 이름은 화면 표시에만 쓰며 실명을 요구하지 않습니다.
+
+#### `GET /api/departments`
+
+회원가입 화면에서 학과를 고르는 데 쓰는 전체 학과 목록입니다. 로그인이 필요 없습니다. 입학년도 최신순, 단과대학·학과 이름순입니다.
+
+```json
+[{ "departmentId": 17, "admissionYear": 2026, "college": "AI·SW학부", "departmentName": "AI로보틱스학과" }]
+```
 
 #### `POST /api/auth/logout`
 
@@ -531,7 +563,7 @@ SQL은 파라미터 바인딩만 사용합니다. 서버는 아래 값을 먼저
 | 항목 | 내용 |
 | --- | --- |
 | 로그인 보안 보강 | 로그인 시도는 계정당 5회로 제한합니다(위 `POST /api/auth/login`). CSRF 토큰, 세션 만료 시간, 비밀번호 변경은 정해지지 않았습니다. CSRF는 `SameSite=Lax` 쿠키, 상태 변경 요청의 `Origin` 검사, `application/json` 본문 강제로 방어하며 토큰 방식은 쓰지 않습니다. 허용 출처는 환경 변수 `CORS_ALLOWED_ORIGINS`(쉼표 구분, 기본값 `http://localhost:3000`)로 지정합니다. 상용 수준의 인증은 범위 밖입니다. |
-| 계정 발급 | 회원가입·계정 생성 화면은 없고 시드 데이터로 만듭니다. 실제 학생 계정을 어떻게 만들지는 정해지지 않았습니다. |
+| 계정 발급 | 학생은 회원가입 화면에서 직접 계정을 만들고 바로 사용합니다(관리자 승인 없음). 관리자 계정은 시드로만 만듭니다. 비밀번호 찾기·변경, 탈퇴는 없습니다. |
 | 승인자 기록 | 누가 승인·승인 취소했는지 `VolunteerRecord`에 저장하지 않습니다. 필요하면 승인자 컬럼과 프로시저 수정이 필요합니다. |
 | 배포 | 서버 한 대에 Docker Compose로 올리는 구성(`deploy/`)으로 GCP VM에 올려 시험했습니다. 쿠키의 `Secure`는 프록시가 https 요청임을 알려 주면 Tomcat이 붙이고, CORS 허용 출처는 환경 변수로 지정합니다. |
 | 학기 상태값 | `예정`/`재학`/`이수`는 임시 가정입니다. "현재 학기" 선택 기준이 바뀌면 시간표·대시보드 기본값도 바뀝니다. |
