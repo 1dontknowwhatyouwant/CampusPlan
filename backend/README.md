@@ -34,7 +34,8 @@ backend/
         │   │   ├── ApiServlet.java          # 공통 기반 클래스: 예외 → JSON 오류 응답 변환, PATCH 처리
         │   │   ├── ErrorServlet.java        # 컨테이너 404·405 등을 JSON 오류로 변환 (/_error)
         │   │   ├── HealthServlet.java       # 서버 및 DB 연결 상태 확인 (/api/health)
-        │   │   ├── AuthServlet.java         # 로그인·로그아웃·현재 계정 (/api/auth/*)
+        │   │   ├── AuthServlet.java         # 로그인·회원가입·로그아웃·현재 계정 (/api/auth/*)
+        │   │   ├── DepartmentServlet.java   # 학과 목록, 로그인 불필요 (/api/departments)
         │   │   ├── CourseServlet.java       # 과목 조회 (/api/courses)
         │   │   ├── StudentServlet.java      # 학생 기본 정보 (/api/me)
         │   │   ├── DashboardServlet.java    # 대시보드 묶음 조회 (/api/me/dashboard)
@@ -50,7 +51,7 @@ backend/
         │   │   └── AdminStudentServlet.java # 관리자 학생별 일괄 승인 (/api/admin/students/*)
         │   ├── dao/                         # DB 접근 계층 (PreparedStatement / CallableStatement)
         │   ├── dto/                         # 요청/응답 JSON 데이터 객체 (ErrorResponse 등)
-        │   └── util/                        # JsonUtil, Validator, ApiException, SqlErrorMapper, PasswordHasher, LoginAttemptLimiter
+        │   └── util/                        # JsonUtil, Validator, ApiException, SqlErrorMapper, PasswordHasher, LoginAttemptLimiter, RateLimiter
         └── webapp/
             └── WEB-INF/
                 └── web.xml                  # 서블릿 및 필터 설정
@@ -105,6 +106,7 @@ python3 backend/scripts/api_test.py
 - [x] `LoginAttemptLimiter`: 계정당 로그인 시도 5회 제한(15분 잠금, 서버 메모리). 비밀번호를 검증하기 전에 시도를 먼저 세서 동시 요청으로도 한도를 넘지 못하게 함
 - [x] `PasswordHasher`(PBKDF2-HMAC-SHA256), `AccountDao`: `Account` 조회와 비밀번호 검증. 계정이 없을 때도 같은 계산 비용을 쓰고 실패 응답은 같은 메시지로 통일
 - [x] `AuthServlet`: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. 로그인 시 기존 세션을 버리고 새 세션 생성(세션 고정 방지)
+- [x] 회원가입: `POST /api/auth/signup`(`AccountDao.createStudentAccount`가 `Student`와 `Account`를 한 트랜잭션으로 생성, 가입 후 바로 로그인), `GET /api/departments`(`DepartmentServlet`). 가입은 서버 전체 10분 30건으로 제한(`RateLimiter`, 서버 메모리)
 - [x] `AuthFilter`: 로그인 여부와 역할 검사(`/api/me/**`, `/api/enrollments/**`, `/api/schedules/**`는 `STUDENT`, `/api/admin/**`는 `ADMIN`). 필터 순서(CORS → 인증)와 세션 쿠키 설정(`HttpOnly`, `SameSite=Lax`)은 `web.xml`
 - [x] `CorsFilter`: `http://localhost:3000`에 쿠키 포함 요청 허용. 상태 변경 요청(POST/PUT/PATCH/DELETE)에 다른 `Origin`이 있으면 403 (CSRF 방어). 요청 본문은 `JsonUtil.read`가 `application/json`만 받음
 - [ ] 수강·시간표 항목의 소유권 검사는 해당 API 구현 시 각 API에서 처리

@@ -8,6 +8,7 @@ import type {
   Credits,
   Dashboard,
   Day,
+  Department,
   Enrollment,
   Grade,
   GraduationCheck,
@@ -120,6 +121,9 @@ export const api = {
       body: { loginId, password },
       skipAuthRedirect: true,
     }),
+  signup: (body: { loginId: string; password: string; name: string; departmentId: number }) =>
+    request<Account>("/auth/signup", { method: "POST", body, skipAuthRedirect: true }),
+  departments: () => request<Department[]>("/departments", { skipAuthRedirect: true }),
   logout: () => request<void>("/auth/logout", { method: "POST", skipAuthRedirect: true }),
   authMe: () => request<Account>("/auth/me", { skipAuthRedirect: true }),
 

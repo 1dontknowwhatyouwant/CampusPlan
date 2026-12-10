@@ -17,6 +17,13 @@ export interface Student {
   departmentName: string;
 }
 
+export interface Department {
+  departmentId: number;
+  admissionYear: number;
+  college: string;
+  departmentName: string;
+}
+
 export type CourseCategory = "전공" | "교양필수" | "교양선택";
 
 export interface Course {
