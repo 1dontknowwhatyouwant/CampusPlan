@@ -7,7 +7,8 @@ import { homeFor, useAuth } from "@/lib/auth";
 
 function loginErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
-    if (error.code === "INVALID_CREDENTIALS") return "아이디 또는 비밀번호가 올바르지 않습니다";
+    if (error.code === "INVALID_CREDENTIALS")
+      return "아이디 또는 비밀번호가 올바르지 않습니다";
     if (error.code === "TOO_MANY_ATTEMPTS") return error.message; // 남은 잠금 시간 포함
     if (error.code === "FORBIDDEN")
       return "허용되지 않은 주소에서 보낸 요청입니다. 서버의 허용 출처(CORS_ALLOWED_ORIGINS)를 확인해 주세요";
@@ -25,7 +26,8 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (state.status === "signed-in") router.replace(homeFor(state.account.role));
+    if (state.status === "signed-in")
+      router.replace(homeFor(state.account.role));
   }, [state, router]);
 
   async function onSubmit(e: React.FormEvent) {
@@ -71,18 +73,23 @@ export default function LoginPage() {
           </ul>
         </div>
         <p className="mt-10 hidden text-xs text-accent-ink/70 lg:block">
-          한서대학교 데이터베이스 캡스톤디자인 프로젝트 · 학교 공식 학사 시스템이 아닙니다
+          한서대학교 데이터베이스 캡스톤디자인 프로젝트
         </p>
       </section>
 
       <section className="flex items-center justify-center px-6 py-12 sm:px-10">
         <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
           <h1 className="text-2xl font-semibold tracking-tight">로그인</h1>
-          <p className="mt-1 text-sm text-muted">발급받은 계정으로 로그인합니다.</p>
+          <p className="mt-1 text-sm text-muted">
+            아이디와 비밀번호를 입력하세요.
+          </p>
 
           <div className="mt-8 space-y-4">
             <div>
-              <label htmlFor="loginId" className="mb-1.5 block text-sm font-medium">
+              <label
+                htmlFor="loginId"
+                className="mb-1.5 block text-sm font-medium"
+              >
                 아이디
               </label>
               <input
@@ -98,7 +105,10 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-sm font-medium"
+              >
                 비밀번호
               </label>
               <input
@@ -128,13 +138,19 @@ export default function LoginPage() {
           <button
             type="submit"
             className="btn btn-primary mt-6 w-full"
-            disabled={submitting || !loginId.trim() || !password || state.status === "loading"}
+            disabled={
+              submitting ||
+              !loginId.trim() ||
+              !password ||
+              state.status === "loading"
+            }
           >
             {submitting ? "로그인 중…" : "로그인"}
           </button>
 
           <p className="mt-6 text-xs text-muted">
-            회원가입과 비밀번호 찾기는 제공하지 않습니다. 계정이 필요하면 관리자에게 문의하세요.
+            회원가입과 비밀번호 찾기는 제공하지 않습니다. 계정이 필요하면
+            관리자에게 문의하세요.
           </p>
         </form>
       </section>
