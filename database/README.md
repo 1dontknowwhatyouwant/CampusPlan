@@ -19,16 +19,16 @@ database/
 ├── README.md
 ├── schema/
 │   ├── README.md
-│   └── 01_schema.sql                 # 추가 예정: 데이터베이스·테이블·제약 조건
+│   └── 01_schema.sql                 # 데이터베이스·테이블·제약 조건
 ├── routines/
 │   ├── README.md
-│   ├── 02_triggers.sql               # 추가 예정: 이수 여부·학점 집계 트리거
-│   ├── 03_procedures.sql             # 추가 예정: 봉사활동 일괄 승인 프로시저
-│   └── 04_views.sql                  # 추가 예정: 졸업요건 진단 뷰
+│   ├── 02_triggers.sql               # 이수 여부·학점 집계 트리거
+│   ├── 03_procedures.sql             # 봉사활동 승인·일괄 승인·승인 취소 프로시저
+│   └── 04_views.sql                  # 졸업요건 진단 뷰
 └── seeds/
     ├── README.md
-    ├── 05_seed_master.sql            # 추가 예정: 확인된 기준 데이터
-    └── 06_seed_test.sql              # 추가 예정: 개발·시연용 테스트 데이터
+    ├── 05_seed_master.sql            # 확인된 기준 데이터
+    └── 06_seed_test.sql              # 개발·시연용 테스트 데이터
 ```
 
 ### 폴더별 관리 대상
@@ -43,18 +43,40 @@ database/
 
 - **Trigger**: 성적 입력·변경에 따른 이수 여부(`Enrollment.completed`) 판별, 같은 학기 시간표 충돌 방지.
 - **Function**: `fn_is_completed_grade` — 성적의 이수 여부 판정 기준을 한 곳에서 관리.
-- **Stored Procedure**: `ApproveVolunteer`(1건 승인), `ApproveAllPendingVolunteer`(학생의 대기 봉사 일괄 승인 후 승인 건수·누적 시간 반환).
+- **Stored Procedure**: `ApproveVolunteer`(1건 승인), `ApproveAllPendingVolunteer`(학생의 대기 봉사 일괄 승인 후 승인 건수·누적 시간 반환), `CancelVolunteerApproval`(승인된 1건을 대기로 되돌림, 승인 시각 삭제).
 - **View**: `CreditSummary`(재수강은 과목당 1회만 인정해 학점 집계), `VolunteerSummary`(승인 봉사시간), `GraduationCheck`(학생별 졸업 규칙 충족 여부, `is_verified`로 공식 확인 여부 구분).
 
 ### 공식 확인 전 임시 가정
-- 성적 척도(A+~F, P/NP), 이수 기준, 과목 구분(`전공필수/전공선택/교양필수/교양선택/일반선택`), 학기 상태값은 임시 가정입니다.
-- 졸업 규칙은 `05_seed_master.sql`에 넣지 않았습니다. `06_seed_test.sql`의 규칙은 시연용 임시값(`is_verified = FALSE`)입니다.
+- 성적 척도(A+~F, P/NP), 이수 기준, 과목 구분(`전공/교양필수/교양선택/일반선택`), 학기 상태값은 임시 가정입니다.
+- `05_seed_master.sql`의 졸업 규칙(총 이수학점·전공학점·교양학점, 학부×입학년도 구간)은 공식 졸업학점표(`data_sources/official/학번별_졸업이수학점.csv`)에서 만든 값이며 `is_verified = TRUE`입니다. `data_sources/convert_csv.py`가 CSV에서 생성합니다. 교양필수·교양선택 세부 최소학점, 봉사 시간, 필수 과목은 아직 규칙으로 넣지 않았습니다.
+- `05_seed_master.sql`의 과목(`Course`)은 2026학년도 2학기 강의시간표(`data_sources/official/`의 교양·전공 CSV)에서 만든 813건(교양필수 11, 교양선택 107, 전공 695)입니다. 교양은 필수/선택으로 구분하고, 전공은 구분 없이 `category = '전공'`으로 입력했고, 교양선택의 핵심역량 영역 정보는 담지 않았습니다. 한 학기 개설분이라 폐지된 과목이나 다른 학기 과목은 없습니다.
+- `06_seed_test.sql`의 테스트 과목은 코드 `TEST-*`, 이름 `[테스트] ...`로 구분하며 `course_id`는 자동 증가를 사용합니다.
+- 졸업학점표의 `첨단항공공학과`는 모집자료(`Department`)에서 `첨단항공학과`이므로 `Department` 이름으로 입력했습니다. 같은 학부를 다르게 부르는 이름(예: 스포츠학부/해양·스포츠학부, 융합교양학부/융합학부)은 `convert_csv.py`의 `COLLEGE_ALIASES`로 맞춥니다.
+- `06_seed_test.sql`의 규칙은 시연용 임시값(`is_verified = FALSE`)이며, 같은 학생에게 공식 규칙과 함께 표시됩니다.
+- `Account`는 로그인 계정(`STUDENT`는 학생 1명에 연결, `ADMIN`은 연결 없음)이며, 비밀번호는 `pbkdf2_sha256$반복횟수$salt$hash` 형식 해시로 저장합니다. `06_seed_test.sql`의 테스트 계정(`student1`, `student2`, `admin`)은 개발·시연용입니다. 테스트 비밀번호는 `06_seed_test.sql` 주석에 있습니다.
 - `05_seed_master.sql`의 입학년도 2026 학과 데이터가 출처 URL `admission2028.pdf`를 가리키므로, 연도·출처가 맞는지 확인이 필요합니다.
-- `data_sources/database/seeds/05_seed_master.sql`은 `database/seeds/05_seed_master.sql`과 내용이 같은 중복 파일입니다(이번 변경에서는 정리하지 않음).
 
 각 객체의 상세 계산 기준은 확정된 스키마와 요구사항에 맞춰 SQL 파일에 기록합니다. 계획서의 SQL 예시는 설계 초안이므로 실제 적용 전에 테이블 구조와 MySQL 동작을 확인합니다.
 
 ## 4. 초기 구축 순서
+
+### 로컬 개발용 MySQL (Docker)
+
+DB 시간대는 **한국 시간(`+09:00`)** 으로 맞춥니다. `NOW()`(예: 봉사 승인 시각 `approved_at`)와 테스트 데이터의 시각이 같은 기준이 되도록 하기 위해서입니다. MySQL 공식 이미지의 기본 시간대는 UTC이므로 `--default-time-zone`을 반드시 지정합니다.
+
+```bash
+docker run -d --name campusplan-mysql -p 127.0.0.1:3306:3306 \
+  -e MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
+  -v campusplan-mysql-data:/var/lib/mysql \
+  mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+09:00
+```
+
+- `MYSQL_ROOT_PASSWORD`는 저장소 루트 `.env`에 둡니다(`.env.example` 참고, Git에 올리지 않음).
+- 확인: `SELECT @@global.time_zone, NOW();`가 `+09:00`과 현재 한국 시각을 돌려줘야 합니다.
+- 이미 UTC로 만든 컨테이너는 컨테이너만 지우고 같은 볼륨으로 위 명령을 다시 실행하면 데이터는 유지됩니다.
+- 배포 환경의 DB도 같은 시간대 기준을 사용합니다.
+
+### SQL 실행 순서
 
 새 로컬 데이터베이스를 구성할 때는 아래 순서를 따릅니다.
 

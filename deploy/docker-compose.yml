@@ -1,0 +1,66 @@
+# 배포용 구성: MySQL + Tomcat(백엔드 API) + Caddy(HTTPS 프록시). 사용법은 deploy/README.md 를 봅니다.
+# 바깥에 열리는 포트는 Caddy 의 80·443 뿐이고, MySQL 과 Tomcat 은 컨테이너 네트워크 안에서만 접근됩니다.
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+      --default-time-zone=+09:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 에 MYSQL_ROOT_PASSWORD 를 지정하세요}
+      MYSQL_DATABASE: campusplan
+      MYSQL_USER: campusplan
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env 에 DB_PASSWORD 를 지정하세요}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 메모리가 작은 서버용 설정
+      - ./mysql/low-memory.cnf:/etc/mysql/conf.d/low-memory.cnf:ro
+      # 처음 만들 때만 파일 이름 순서(01→06)로 실행된다. 데이터 볼륨이 있으면 다시 실행되지 않는다.
+      - ../database/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../database/routines/02_triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
+      - ../database/routines/03_procedures.sql:/docker-entrypoint-initdb.d/03_procedures.sql:ro
+      - ../database/routines/04_views.sql:/docker-entrypoint-initdb.d/04_views.sql:ro
+      - ../database/seeds/05_seed_master.sql:/docker-entrypoint-initdb.d/05_seed_master.sql:ro
+      - ../database/seeds/06_seed_test.sql:/docker-entrypoint-initdb.d/06_seed_test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/campusplan?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      DB_USER: campusplan
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?.env 에 CORS_ALLOWED_ORIGINS(프론트엔드 주소)를 지정하세요}
+      # 메모리가 작은 서버용 JVM 설정
+      CATALINA_OPTS: -Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?.env 에 SITE_ADDRESS(백엔드 도메인)를 지정하세요}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:
