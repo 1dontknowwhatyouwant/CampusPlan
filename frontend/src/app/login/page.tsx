@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, errorMessage } from "@/lib/api";
+import { AuthLayout } from "@/components/AuthLayout";
 import { homeFor, useAuth } from "@/lib/auth";
 
 function loginErrorMessage(error: unknown) {
@@ -47,113 +49,85 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
-      <section className="flex flex-col justify-between bg-accent px-6 py-8 text-accent-ink sm:px-10 lg:px-14 lg:py-12">
-        <div className="flex items-center gap-2 font-semibold tracking-tight">
-          <span
-            aria-hidden
-            className="grid size-7 place-items-center rounded-md bg-accent-ink text-sm text-accent"
-          >
-            C
-          </span>
-          CampusPlan
-        </div>
-        <div className="mt-10 lg:mt-0">
-          <p className="text-3xl leading-snug font-medium tracking-tight sm:text-4xl">
-            수강한 과목과 학점,
-            <br />
-            봉사시간과 졸업요건을
-            <br />한 곳에서 확인합니다.
-          </p>
-          <ul className="mt-8 hidden gap-x-6 gap-y-2 text-sm text-accent-ink/80 sm:flex sm:flex-wrap">
-            <li>주간 시간표</li>
-            <li>학점 집계</li>
-            <li>봉사시간 승인</li>
-            <li>졸업요건 진단</li>
-          </ul>
-        </div>
-        <p className="mt-10 hidden text-xs text-accent-ink/70 lg:block">
-          한서대학교 데이터베이스 캡스톤디자인 프로젝트
+    <AuthLayout>
+      <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
+        <h1 className="text-2xl font-semibold tracking-tight">로그인</h1>
+        <p className="mt-1 text-sm text-muted">
+          아이디와 비밀번호를 입력하세요.
         </p>
-      </section>
 
-      <section className="flex items-center justify-center px-6 py-12 sm:px-10">
-        <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
-          <h1 className="text-2xl font-semibold tracking-tight">로그인</h1>
-          <p className="mt-1 text-sm text-muted">
-            아이디와 비밀번호를 입력하세요.
-          </p>
-
-          <div className="mt-8 space-y-4">
-            <div>
-              <label
-                htmlFor="loginId"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                아이디
-              </label>
-              <input
-                id="loginId"
-                name="loginId"
-                className="field"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                value={loginId}
-                onChange={(e) => setLoginId(e.target.value)}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                비밀번호
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                className="field"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {error && (
-            <p
-              role="alert"
-              className={`mt-4 rounded-md px-3 py-2 text-sm ${
-                locked ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger"
-              }`}
+        <div className="mt-8 space-y-4">
+          <div>
+            <label
+              htmlFor="loginId"
+              className="mb-1.5 block text-sm font-medium"
             >
-              {error}
-            </p>
-          )}
+              아이디
+            </label>
+            <input
+              id="loginId"
+              name="loginId"
+              className="field"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-1.5 block text-sm font-medium"
+            >
+              비밀번호
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              className="field"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary mt-6 w-full"
-            disabled={
-              submitting ||
-              !loginId.trim() ||
-              !password ||
-              state.status === "loading"
-            }
+        {error && (
+          <p
+            role="alert"
+            className={`mt-4 rounded-md px-3 py-2 text-sm ${
+              locked ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger"
+            }`}
           >
-            {submitting ? "로그인 중…" : "로그인"}
-          </button>
-
-          <p className="mt-6 text-xs text-muted">
-            회원가입과 비밀번호 찾기는 제공하지 않습니다. 계정이 필요하면
-            관리자에게 문의하세요.
+            {error}
           </p>
-        </form>
-      </section>
-    </div>
+        )}
+
+        <button
+          type="submit"
+          className="btn btn-primary mt-6 w-full"
+          disabled={
+            submitting ||
+            !loginId.trim() ||
+            !password ||
+            state.status === "loading"
+          }
+        >
+          {submitting ? "로그인 중…" : "로그인"}
+        </button>
+
+        <p className="mt-6 text-sm text-muted">
+          계정이 없으면{" "}
+          <Link href="/signup" className="text-link">
+            회원가입
+          </Link>
+          을 하세요. 비밀번호 찾기는 제공하지 않습니다.
+        </p>
+      </form>
+    </AuthLayout>
   );
 }
