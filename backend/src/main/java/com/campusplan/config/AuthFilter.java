@@ -18,7 +18,7 @@ import java.util.Set;
  * /api/* 요청의 로그인 여부와 역할을 검사합니다. (등록과 실행 순서는 web.xml, CorsFilter 다음)
  *
  * <ul>
- *   <li>로그인 불필요: GET /api/health, POST /api/auth/login</li>
+ *   <li>로그인 불필요: GET /api/health, POST /api/auth/login, POST /api/auth/signup, GET /api/departments</li>
  *   <li>STUDENT 전용: /api/me, /api/me/**, /api/enrollments, /api/enrollments/**, /api/schedules, /api/schedules/**</li>
  *   <li>ADMIN 전용: /api/admin/**</li>
  *   <li>그 외: 로그인한 모든 계정</li>
@@ -30,7 +30,8 @@ public class AuthFilter implements Filter {
 
     public static final String SESSION_USER = "authUser";
 
-    private static final Set<String> PUBLIC_PATHS = Set.of("/api/health", "/api/auth/login");
+    private static final Set<String> PUBLIC_PATHS = Set.of(
+            "/api/health", "/api/auth/login", "/api/auth/signup", "/api/departments");
 
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
