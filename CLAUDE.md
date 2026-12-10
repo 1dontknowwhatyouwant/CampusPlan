@@ -4,16 +4,16 @@
 
 위 `AGENTS.md`가 프로젝트 맥락, 개발 원칙, 데이터 취급, 검증·보고 규칙의 기준입니다. 이 문서는 현재 진행 상태와 작업 시 알아야 할 사항만 추가로 기록합니다. 내용이 겹치면 `AGENTS.md`를 따릅니다.
 
-## 현재 진행 상태 (2026-11-24 기준)
+## 현재 진행 상태 (2026-12-01 기준)
 
-폭포수 6단계 중 **4단계(구현)가 진행 중이며, DB 구축과 백엔드 공통 기반(`/api/health`까지)이 끝난 상태**입니다. 로그인은 구현됐고, 도메인 API와 프론트엔드는 시작 전입니다. 작업 전에 실제 파일 상태를 다시 확인합니다.
+폭포수 6단계 중 **4단계(구현)가 진행 중이며, DB와 백엔드 API는 명세대로 구현됐고 프론트엔드 화면 7개를 처음 구현한 상태**입니다. 작업 전에 실제 파일 상태를 다시 확인합니다.
 
 | 단계 | 상태 |
 |---|---|
 | 1. 요구사항·범위 | 완료 (`docs/REQUIREMENTS.md`, 계획서는 로컬 보관, 저장소에 올리지 않음) |
 | 2. 데이터 조사·정제 | 대부분 완료. 졸업 학점 기준은 공식 자료 반영, 그 외 조사 내용은 확인 전 |
-| 3. DB·API·화면 설계 | DB 설계 완료. API 명세 초안은 `docs/API.md`에 있음(로그인 방식 반영). ERD 문서는 아직 없음(팀원 작업), 화면 설계는 `docs/screens.md`(시각 디자인은 미정) |
-| 4. 구현 | DB 완료, 백엔드는 공통 기반, 로그인·권한 검사, `GET /api/me`·`GET /api/courses`·학점·졸업진단·학기·수강 이력·시간표·봉사 조회 API와 봉사 쓰기·관리자 승인 API, 수강·시간표·성적 쓰기 API·대시보드·학기 생성 API까지 구현(명세의 엔드포인트는 모두 구현), 프론트엔드는 시작 전 |
+| 3. DB·API·화면 설계 | DB 설계 완료. API 명세 초안은 `docs/API.md`에 있음(로그인 방식 반영). ERD 문서는 아직 없음(팀원 작업), 화면 설계는 `docs/screens.md`, 디자인 기준 제안안은 `docs/DESIGN.md`(팀 확정 전) |
+| 4. 구현 | DB 완료, 백엔드는 공통 기반, 로그인·권한 검사, `GET /api/me`·`GET /api/courses`·학점·졸업진단·학기·수강 이력·시간표·봉사 조회 API와 봉사 쓰기·관리자 승인 API, 수강·시간표·성적 쓰기 API·대시보드·학기 생성 API까지 구현(명세의 엔드포인트는 모두 구현), 프론트엔드는 `docs/screens.md`의 화면 7개 구현(로컬 백엔드와 연결 확인, Vercel 배포 전) |
 | 5. 통합 확인 | 시작 전 |
 | 6. 문서·시연 정리 | 시작 전 |
 
@@ -21,7 +21,7 @@
 
 - `database/`: `schema/01_schema.sql`(테이블 9개, 로그인 계정 `Account` 포함), `routines/02~04`, `seeds/05~06` 작성됨. MySQL 8.0(Docker)에서 순서대로 실행해 확인했다고 `database/README.md`에 기록되어 있음.
 - `backend/`: 공통 기반만 구현됨(`DBConnectionManager`, `CorsFilter`, `ApiServlet`·`ApiException`·`SqlErrorMapper`·`Validator`·`JsonUtil`, `HealthServlet`)과 로그인(`AuthServlet`, `AuthFilter`, `AccountDao`, `PasswordHasher`)이 구현됨. `GET /api/me`(`StudentServlet`), `GET /api/courses`(`CourseServlet`), `GET /api/me/credits`(`CreditServlet`), `GET /api/me/graduation-check`(`GraduationServlet`), `GET /api/me/semesters`·`enrollments`·`timetable`·`volunteers`가 구현됨. 봉사 쓰기(`POST /api/me/volunteers`)와 관리자 API(`AdminVolunteerServlet`: 목록·승인·승인 취소, `AdminStudentServlet`)도 구현됨. 수강 등록(`POST /api/me/enrollments`, `EnrollmentServlet`), 성적 수정·수강 취소·시간표 칸 등록(`EnrollmentItemServlet`)과 시간표 칸 삭제(`ScheduleServlet`)도 구현됨. 대시보드(`GET /api/me/dashboard`, `DashboardServlet`)도 구현됨. 학기 생성(`POST /api/me/semesters`, `SemesterServlet`)도 구현됨. README의 폴더 구조는 실제 서블릿 목록과 같습니다.
-- `frontend/`: `create-next-app` 기본 화면 그대로. 화면 구현 없음.
+- `frontend/`: 로그인, 학생 화면 5개(대시보드·시간표·학점/성적·봉사시간·졸업요건 진단), 관리자 봉사 승인 화면 구현. `/api/*`는 `next.config.ts`의 rewrites로 `API_ORIGIN`(기본 `http://localhost:8080`)에 넘김. 자동 테스트는 없음.
 - `docs/`: 요구사항 정의(`REQUIREMENTS.md`), API 명세 초안(`API.md`), 협업 규칙 문서(브랜치·커밋·이슈/PR 컨벤션)가 있음. ERD는 없음.
 
 > 단계가 바뀌면 이 절을 갱신합니다. 이 절의 내용이 저장소 실제 상태와 다르면 실제 상태를 따르고 사용자에게 알립니다.
