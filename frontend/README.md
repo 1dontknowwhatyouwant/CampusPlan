@@ -42,7 +42,7 @@ npm run dev
 주의할 점:
 
 - 백엔드는 상태를 바꾸는 요청(POST·PUT·PATCH·DELETE)의 `Origin`을 검사하며, 허용 목록에 없으면 403입니다. 프론트를 배포한 주소를 백엔드 서버의 `CORS_ALLOWED_ORIGINS`에 넣어야 합니다. 로컬 `http://localhost:3000`은 기본으로 허용됩니다. 반대로 배포된 백엔드는 `localhost:3000`을 허용하지 않으므로, 로컬 프론트는 로컬 백엔드에 연결합니다.
-- Vercel의 `rewrites`가 `Origin` 헤더를 그대로 전달하는지는 아직 확인하지 않았습니다. 배포 후 로그인 외의 저장 요청이 모두 403이면 이 부분을 먼저 확인합니다.
+- Vercel의 `rewrites`는 `Origin` 헤더를 백엔드까지 그대로 전달합니다(2026-12-10 확인). 배포 후 저장 요청이 403이면 `CORS_ALLOWED_ORIGINS`의 주소를 확인합니다.
 - 비밀 값(비밀번호, 토큰)은 코드와 저장소에 넣지 않습니다. `API_ORIGIN`은 주소일 뿐 비밀 값이 아닙니다.
 
 ## 구현 원칙
@@ -87,6 +87,6 @@ src/
 
 Vercel에 올립니다. 배포 전에 확인할 것:
 
-1. Vercel 환경 변수 `API_ORIGIN`에 백엔드 주소 등록
+1. Vercel 프로젝트의 Root Directory를 `frontend`로 지정하고, 환경 변수 `API_ORIGIN`에 백엔드 주소 등록(Production 체크). 값을 바꾼 뒤에는 Redeploy해야 반영됩니다. 빠지면 `/api/*`가 404 `DNS_HOSTNAME_RESOLVED_PRIVATE`가 됩니다
 2. 배포된 프론트 주소를 백엔드 서버 `deploy/.env`의 `CORS_ALLOWED_ORIGINS`에 추가하고 `docker compose up -d`로 반영 (미리보기 주소를 쓰면 쉼표로 함께 추가)
 3. 로그인, 학점 수정 같은 저장 요청이 403 없이 동작하는지 확인
