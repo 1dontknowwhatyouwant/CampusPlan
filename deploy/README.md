@@ -14,7 +14,7 @@
 |---|---|---|
 | `caddy` | `caddy:2` | 80, 443 (HTTPS 인증서 자동 발급, `/api/*`만 전달) |
 | `api` | `backend/Dockerfile`로 빌드(Tomcat 10.1 + JDK 17) | 없음 (컨테이너 네트워크 안에서만) |
-| `mysql` | `mysql:8.0` | 없음. `database/`의 SQL 01~06을 처음 한 번 자동 실행 |
+| `mysql` | `mysql:8.0` | 없음. `database/`의 SQL 01~07을 처음 한 번 자동 실행 |
 
 - 메모리가 작은 서버용으로 MySQL(`mysql/low-memory.cnf`)과 JVM(`-Xmx192m`) 설정을 줄였습니다. 로컬에서 세 컨테이너가 합쳐 약 410MB를 썼습니다.
 - API는 앱 전용 DB 계정(`campusplan`, `campusplan` DB에만 권한)으로 접속합니다. root 비밀번호는 API에 전달하지 않습니다.

@@ -19,7 +19,7 @@
 
 ### 영역별 현황
 
-- `database/`: `schema/01_schema.sql`(테이블 9개, 로그인 계정 `Account` 포함), `routines/02~04`, `seeds/05~06` 작성됨. MySQL 8.0(Docker)에서 순서대로 실행해 확인했다고 `database/README.md`에 기록되어 있음.
+- `database/`: `schema/01_schema.sql`(테이블 9개, 로그인 계정 `Account` 포함), `routines/02~04`, `seeds/05~07` 작성됨. MySQL 8.0(Docker)에서 순서대로 실행해 확인했다고 `database/README.md`에 기록되어 있음.
 - `backend/`: 공통 기반만 구현됨(`DBConnectionManager`, `CorsFilter`, `ApiServlet`·`ApiException`·`SqlErrorMapper`·`Validator`·`JsonUtil`, `HealthServlet`)과 로그인(`AuthServlet`, `AuthFilter`, `AccountDao`, `PasswordHasher`)이 구현됨. `GET /api/me`(`StudentServlet`), `GET /api/courses`(`CourseServlet`), `GET /api/me/credits`(`CreditServlet`), `GET /api/me/graduation-check`(`GraduationServlet`), `GET /api/me/semesters`·`enrollments`·`timetable`·`volunteers`가 구현됨. 봉사 쓰기(`POST /api/me/volunteers`)와 관리자 API(`AdminVolunteerServlet`: 목록·승인·승인 취소, `AdminStudentServlet`)도 구현됨. 수강 등록(`POST /api/me/enrollments`, `EnrollmentServlet`), 성적 수정·수강 취소·시간표 칸 등록(`EnrollmentItemServlet`)과 시간표 칸 삭제(`ScheduleServlet`)도 구현됨. 대시보드(`GET /api/me/dashboard`, `DashboardServlet`)도 구현됨. 학기 생성(`POST /api/me/semesters`, `SemesterServlet`)도 구현됨. 회원가입(`POST /api/auth/signup`)과 학과 목록(`GET /api/departments`, `DepartmentServlet`)도 구현됨. README의 폴더 구조는 실제 서블릿 목록과 같습니다.
 - `frontend/`: 로그인, 회원가입, 학생 화면 5개(대시보드·시간표·학점/성적·봉사시간·졸업요건 진단), 관리자 봉사 승인 화면 구현. `/api/*`는 `next.config.ts`의 rewrites로 `API_ORIGIN`(기본 `http://localhost:8080`)에 넘김. Vercel에 배포해 서버 API와 연결됨(Vercel 경유 API 응답·출처 검사 확인, 배포 사이트에서 화면별 동작 확인은 아직). 자동 테스트는 없음.
 - `docs/`: 요구사항 정의(`REQUIREMENTS.md`), API 명세 초안(`API.md`), 협업 규칙 문서(브랜치·커밋·이슈/PR 컨벤션)가 있음. ERD는 없음.
@@ -29,7 +29,8 @@
 ## 확정되지 않은 사항
 
 - 성적 척도(A+~F, P/NP), 이수 기준, 과목 구분, 학기 상태값은 임시 가정입니다.
-- `05_seed_master.sql`의 졸업 규칙(학점 기준)은 공식 졸업학점표에서 만든 값(`is_verified = TRUE`)입니다. `06_seed_test.sql`의 졸업 규칙은 시연용 임시값이며 `is_verified = FALSE`입니다. 봉사 시간과 필수 과목 규칙은 아직 공식 값이 없습니다.
+- `05_seed_master.sql`의 졸업 규칙(학점 기준)은 공식 졸업학점표에서 만든 값(`is_verified = TRUE`)입니다. `06_seed_test.sql`의 졸업 규칙은 시연용 임시값이며 `is_verified = FALSE`입니다. 봉사 시간과 학과별 전공 필수과목 규칙은 아직 공식 값이 없습니다.
+- `07_seed_required_courses.sql`의 교양필수 과목 규칙은 공식 자료(`학번별_교양필수_대체과목.csv`)에서 만든 값(`is_verified = TRUE`)이며 2023~2026학번만 있습니다. 과목 테이블(2026-2 시간표)에 없는 `융합적사고와글쓰기`·`대학생활세미나`와 사회봉사 인증은 진단하지 않습니다. 이미 만든 DB(로컬·배포 서버)에는 이 파일을 `mysql` CLI로 실행해야 합니다(반복 실행 가능).
 - `05_seed_master.sql`의 과목은 2026학년도 2학기 강의시간표 기준 813건입니다. 교양은 필수/선택으로 구분하고, 전공은 구분 없이 `category = '전공'`입니다.
 - 졸업요건 조사 내용(`data_sources/graduation_requirements.md`)은 공식 원문과 최신 개정 여부가 확인되기 전까지 확정 기준이 아닙니다.
 - 입학년도 2026 학과 데이터의 출처 URL이 `admission2028.pdf`를 가리킵니다. 연도·출처 확인이 필요합니다.
