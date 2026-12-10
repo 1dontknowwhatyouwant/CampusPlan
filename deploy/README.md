@@ -2,7 +2,7 @@
 
 백엔드 API와 MySQL을 서버 한 대에 Docker Compose로 올리는 방법입니다. 프론트엔드는 별도 호스팅(예: Vercel)에 두고, 이 서버의 API 주소로 연결합니다.
 
-> 이 구성은 로컬 Docker에서 기동·로그인·HTTPS 쿠키(`Secure`) 동작까지 확인했습니다. 실제 GCP 서버와 Vercel에서는 아직 시험하지 않았습니다.
+> 이 구성은 로컬 Docker에서 기동·로그인·HTTPS 쿠키(`Secure`) 동작까지 확인했고, GCP 서버에 올려 Vercel 프론트와 연결하는 것까지 확인했습니다(2026-12-10: Vercel 경유 `/api/health` 200, 허용 출처 요청 통과, 다른 출처 403).
 
 ## 1. 구성
 
@@ -77,20 +77,15 @@ curl https://<SITE_ADDRESS>/api/health     # {"status":"ok","database":"up"}
 
 로그인 쿠키가 `SameSite=Lax`라서, 프론트엔드와 API 주소가 다르면 브라우저가 쿠키를 보내지 않습니다. 그래서 프론트에서 `/api/*`를 같은 주소로 호출하고, Next.js가 서버 쪽에서 백엔드로 넘기게 합니다.
 
-```js
-// frontend/next.config.js 예시
-module.exports = {
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${process.env.API_ORIGIN}/api/:path*` }];
-  },
-};
-```
+이 설정은 `frontend/next.config.ts`의 `rewrites`에 있습니다. `API_ORIGIN`이 없으면 `http://localhost:8080`으로 넘깁니다.
 
-- Vercel 환경 변수 `API_ORIGIN`에 `https://<SITE_ADDRESS>`를 넣습니다.
+- Vercel 환경 변수 `API_ORIGIN`에 `https://<SITE_ADDRESS>`를 넣습니다(끝에 `/` 없이, Production 환경에 체크). rewrites 주소는 빌드할 때 정해지므로, 값을 넣거나 바꾼 뒤에는 Deployments에서 Redeploy해야 반영됩니다.
+- Vercel 프로젝트의 Root Directory는 `frontend`입니다.
 - 프론트 코드는 `fetch("/api/...")`처럼 상대 경로로 호출합니다.
 - 서버 `.env`의 `CORS_ALLOWED_ORIGINS`에 프론트 주소(예: `https://campusplan.vercel.app`)를 넣습니다. 상태를 바꾸는 요청은 이 주소의 `Origin`만 통과합니다.
 - 프론트가 쿠키를 받는 주소가 프론트 도메인이 되므로, Vercel의 미리보기 주소(배포마다 바뀜)는 허용 목록에 없으면 403이 납니다. 필요하면 쉼표로 추가합니다.
-- Vercel이 `Origin` 헤더를 백엔드까지 그대로 전달하는지는 실제 배포에서 확인이 필요합니다. 막히면 응답의 403 `FORBIDDEN`을 확인합니다.
+- Vercel의 rewrites는 브라우저의 `Origin` 헤더를 백엔드까지 그대로 전달합니다(2026-12-10 확인). 저장 요청이 403 `FORBIDDEN`이면 `CORS_ALLOWED_ORIGINS`의 주소를 확인합니다.
+- Vercel 주소의 `/api/*`가 404 `DNS_HOSTNAME_RESOLVED_PRIVATE`이면 `API_ORIGIN`이 빌드에 들어가지 않아 `localhost`로 넘기는 상태입니다. 환경 변수를 확인하고 Redeploy합니다.
 
 ## 6. 운영
 
