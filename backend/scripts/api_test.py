@@ -489,6 +489,48 @@ def test_signup():
               db(snapshot_account) == before_account and db(snapshot_student) == before_student)
 
 
+def test_required_course_rule():
+    """교양필수 과목 규칙(07_seed_required_courses.sql): 과목을 이수하면 해당 규칙이 충족으로 바뀐다. 만든 학기·수강은 끝에서 지운다."""
+    print("[교양필수 과목 진단]")
+    before = db("SELECT * FROM Semester ORDER BY semester_id")
+    before_ids = {int(r[0]) for r in before}
+    try:
+        c = Client()
+        c.login("student1")
+        rule_name = "교양필수 English Listening and Speaking I"
+        course_id = int(db("SELECT course_id FROM Course WHERE code = '0011942'")[0][0])
+
+        def rule():
+            _, _, body = c.call("GET", "/api/me/graduation-check")
+            return next((r for r in body.get("rules", []) if r.get("ruleName") == rule_name), None)
+
+        start = rule()
+        check("교양필수 규칙이 진단에 포함(공식 기준)", start is not None and start.get("ruleType") == "REQUIRED_COURSE"
+              and start.get("isVerified") is True and start.get("requiredValue") == 1, start)
+        check("수강 전 미이수", start is not None and start.get("isMet") is False and start.get("currentValue") == 0, start)
+
+        _, _, sem = c.call("POST", "/api/me/semesters", {"year": 2091, "term": 1, "status": "이수"})
+        status, _, enr = c.call("POST", "/api/me/enrollments", {"semesterId": sem.get("semesterId"), "courseId": course_id})
+        check("교양필수 과목 수강 등록 201", status == 201, (status, enr))
+        after_enroll = rule()
+        check("성적 없이 등록만 하면 미이수", after_enroll is not None and after_enroll.get("isMet") is False, after_enroll)
+        status, _, body = c.call("PATCH", f"/api/enrollments/{enr.get('enrollmentId')}", {"grade": "B+"})
+        after_grade = rule()
+        check("통과 성적 입력 후 이수(충족)", status == 200 and after_grade is not None and after_grade.get("isMet") is True
+              and after_grade.get("currentValue") == 1, (status, after_grade))
+        c.call("PATCH", f"/api/enrollments/{enr.get('enrollmentId')}", {"grade": "F"})
+        after_f = rule()
+        check("F로 바꾸면 다시 미이수", after_f is not None and after_f.get("isMet") is False, after_f)
+    finally:
+        new_ids = [r[0] for r in db("SELECT semester_id FROM Semester") if int(r[0]) not in before_ids]
+        if new_ids:
+            ids = ",".join(new_ids)
+            db("DELETE FROM Schedule WHERE enrollment_id IN (SELECT enrollment_id FROM Enrollment WHERE semester_id IN (%s))" % ids)
+            db("DELETE FROM Enrollment WHERE semester_id IN (%s)" % ids)
+            db("DELETE FROM Semester WHERE semester_id IN (%s)" % ids)
+        check("테스트 후 Semester 가 시작 때와 같음", db("SELECT * FROM Semester ORDER BY semester_id") == before)
+
+
 def test_volunteer_writes():
     """봉사 쓰기·관리자 API. 시작 때 없던 행은 끝에서 지우고, 테이블이 시작 때와 같은지 확인한다.
 
@@ -1039,6 +1081,7 @@ def main():
         test_dashboard_without_current_semester()
         test_volunteer_writes()
         test_semester_writes()
+        test_required_course_rule()
         test_enrollment_writes()
         test_signup()
         test_login_lockout()
