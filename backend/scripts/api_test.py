@@ -400,6 +400,95 @@ def test_dashboard_without_current_semester():
         check("테스트 후 Semester 가 시작 때와 같음", db(snapshot) == before)
 
 
+def test_departments():
+    print("[학과 목록]")
+    status, _, body = Client().call("GET", "/api/departments")
+    rows = db("SELECT department_id, admission_year, college, department_name FROM Department "
+              "ORDER BY admission_year DESC, college, department_name")
+    expected = [{"departmentId": int(r[0]), "admissionYear": int(r[1]), "college": r[2], "departmentName": r[3]}
+                for r in rows]
+    check("미로그인 학과 목록 200, DB와 같음(순서 포함)", status == 200 and body == expected,
+          (status, len(body) if isinstance(body, list) else body))
+
+
+def test_signup():
+    """회원가입 API. 만든 학생·계정은 끝에서 지우고 Student·Account 가 시작 때와 같은지 확인한다."""
+    print("[회원가입]")
+    snapshot_account = "SELECT account_id, login_id, role, student_id FROM Account ORDER BY account_id"
+    snapshot_student = "SELECT * FROM Student ORDER BY student_id"
+    before_account, before_student = db(snapshot_account), db(snapshot_student)
+    before_students = {int(r[0]) for r in before_student}
+    try:
+        dept_id, dept_year = map(int, db("SELECT department_id, admission_year FROM Department "
+                                          "ORDER BY department_id LIMIT 1")[0])
+        login_id = "t_" + secrets.token_hex(4)
+        password = "signup-" + secrets.token_hex(4)
+        payload = {"loginId": login_id, "password": password, "name": "가입테스트", "departmentId": dept_id}
+
+        c = Client()
+        status, _, body = c.call("POST", "/api/auth/signup", payload)
+        check("가입 201, 학생 계정 응답", status == 201 and body.get("loginId") == login_id
+              and body.get("role") == "STUDENT" and body.get("name") == "가입테스트"
+              and isinstance(body.get("studentId"), int), (status, body))
+        sid = body.get("studentId") or 0
+        row = db("SELECT a.role, a.student_id, s.name, s.department_id, s.admission_year, "
+                 "a.password_hash LIKE 'pbkdf2_sha256$%%' FROM Account a JOIN Student s ON s.student_id = a.student_id "
+                 "WHERE a.student_id = %d", sid)
+        check("DB에 학생·계정 저장(입학년도는 학과 기준, 비밀번호는 해시)",
+              row == [["STUDENT", str(sid), "가입테스트", str(dept_id), str(dept_year), "1"]], row)
+        status, _, me = c.call("GET", "/api/auth/me")
+        check("가입 직후 로그인 상태", status == 200 and me == body, (status, me))
+        status, _, info = c.call("GET", "/api/me")
+        check("가입 직후 /api/me 200", status == 200 and info.get("studentId") == sid
+              and info.get("admissionYear") == dept_year, (status, info))
+        status, _, dash = c.call("GET", "/api/me/dashboard")
+        check("새 학생 대시보드 200(학기 없음)", status == 200 and dash.get("timetable") is None, (status, dash))
+        status, _, body2 = Client().login(login_id, password)
+        check("가입한 아이디·비밀번호로 로그인 200", status == 200 and body2 == body, (status, body2))
+
+        count = (db("SELECT COUNT(*) FROM Account"), db("SELECT COUNT(*) FROM Student"))
+        for label, dup in {"같은 아이디": login_id, "대소문자만 다른 아이디": login_id.upper()}.items():
+            status, _, body = Client().call("POST", "/api/auth/signup", {**payload, "loginId": dup})
+            check(f"{label} -> 409 DUPLICATE", status == 409 and error_code(body) == "DUPLICATE", (status, body))
+        invalid = {
+            "loginId 누락": {"loginId": None},
+            "loginId 3자": {"loginId": "abc"},
+            "loginId 31자": {"loginId": "a" * 31},
+            "loginId 허용 외 문자": {"loginId": "학생계정1"},
+            "loginId 공백 포함": {"loginId": "ab cd"},
+            "password 누락": {"password": None},
+            "password 7자": {"password": "1234567"},
+            "password 201자": {"password": "p" * 201},
+            "name 누락": {"name": None},
+            "name 공백만": {"name": "   "},
+            "name 51자": {"name": "가" * 51},
+            "departmentId 누락": {"departmentId": None},
+            "departmentId 0": {"departmentId": 0},
+            "departmentId 문자열": {"departmentId": "abc"},
+            "없는 departmentId": {"departmentId": 999999},
+        }
+        for label, change in invalid.items():
+            status, _, body = Client().call("POST", "/api/auth/signup", {**payload, "loginId": "t_x" + secrets.token_hex(3), **change})
+            check(f"가입 거부: {label} -> 400", status == 400 and error_code(body) == "INVALID_REQUEST", (status, body))
+        status, _, body = Client().call("POST", "/api/auth/signup")
+        check("본문 없음 -> 400", status == 400 and error_code(body) == "INVALID_REQUEST", (status, body))
+        status, _, body = Client().call("POST", "/api/auth/signup", {**payload, "loginId": "t_o" + secrets.token_hex(3)},
+                                        headers={"Origin": "http://localhost:5173"})
+        check("허용되지 않은 Origin -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        status, _, body = Client().call("GET", "/api/auth/signup")
+        check("GET /api/auth/signup -> 404", status == 404, (status, body))
+        check("거부된 요청은 저장되지 않음",
+              (db("SELECT COUNT(*) FROM Account"), db("SELECT COUNT(*) FROM Student")) == count)
+    finally:
+        new_ids = [r[0] for r in db("SELECT student_id FROM Student") if int(r[0]) not in before_students]
+        if new_ids:
+            ids = ",".join(new_ids)
+            db("DELETE FROM Account WHERE student_id IN (%s)" % ids)
+            db("DELETE FROM Student WHERE student_id IN (%s)" % ids)
+        check("테스트 후 Account·Student 가 시작 때와 같음",
+              db(snapshot_account) == before_account and db(snapshot_student) == before_student)
+
+
 def test_volunteer_writes():
     """봉사 쓰기·관리자 API. 시작 때 없던 행은 끝에서 지우고, 테이블이 시작 때와 같은지 확인한다.
 
@@ -941,6 +1030,7 @@ def main():
     test_public_and_auth()
     test_cors()
     test_courses()
+    test_departments()
     for (login_id,) in db("SELECT login_id FROM Account WHERE role = 'STUDENT' ORDER BY login_id"):
         test_student(login_id)
     if "--read-only" in sys.argv[1:]:
@@ -950,6 +1040,7 @@ def main():
         test_volunteer_writes()
         test_semester_writes()
         test_enrollment_writes()
+        test_signup()
         test_login_lockout()
 
     print(f"\n결과: {results['pass']} 통과, {results['fail']} 실패")

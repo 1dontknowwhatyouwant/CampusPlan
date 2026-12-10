@@ -1,0 +1,6 @@
+# mysql:8.0 이미지의 mysql 클라이언트는 기본 문자셋이 latin1 입니다.
+# 이 설정이 없으면 처음 DB를 만들 때 실행하는 SQL 파일(docker-entrypoint-initdb.d)의 한글이
+# 두 번 인코딩되어 깨진 채 저장됩니다(학과·과목 이름, 상태값과 CHECK 제약 등).
+# 서버 안에서 mysql 명령으로 SQL 파일을 실행할 때도 같은 설정이 적용됩니다.
+[client]
+default-character-set = utf8mb4

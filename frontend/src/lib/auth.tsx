@@ -16,8 +16,16 @@ type AuthState =
 interface AuthContextValue {
   state: AuthState;
   login: (loginId: string, password: string) => Promise<Account>;
+  signup: (body: SignupInput) => Promise<Account>;
   logout: () => Promise<void>;
   retry: () => void;
+}
+
+export interface SignupInput {
+  loginId: string;
+  password: string;
+  name: string;
+  departmentId: number;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -60,6 +68,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return account;
   }, []);
 
+  // 가입하면 서버가 바로 로그인 세션을 만듭니다.
+  const signup = useCallback(async (body: SignupInput) => {
+    const account = await api.signup(body);
+    setState({ status: "signed-in", account });
+    return account;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -75,7 +90,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void check();
   }, [check]);
 
-  const value = useMemo(() => ({ state, login, logout, retry }), [state, login, logout, retry]);
+  const value = useMemo(
+    () => ({ state, login, signup, logout, retry }),
+    [state, login, signup, logout, retry],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -71,7 +71,15 @@ curl https://<SITE_ADDRESS>/api/health     # {"status":"ok","database":"up"}
 
 - 로그인 계정을 쓰지 않을 계정은 DB에서 삭제하거나 비밀번호를 바꿉니다.
 - `06_seed_test.sql`은 합성 테스트 데이터입니다. 실제 학생 정보가 아닙니다.
-- DB 초기화 SQL은 데이터 볼륨이 비어 있을 때 한 번만 실행됩니다. 스키마가 바뀌면 `docker compose down -v`로 볼륨을 지우고 처음부터 다시 구축합니다(**데이터 삭제**).
+- DB 초기화 SQL은 데이터 볼륨이 비어 있을 때 한 번만 실행됩니다. 스키마가 바뀌면 DB 볼륨을 지우고 처음부터 다시 구축합니다(**데이터 삭제**, 아래 명령). `docker compose down -v`는 Caddy의 인증서 볼륨까지 지워 인증서를 다시 받아야 하므로 DB 볼륨만 지웁니다.
+- 초기화 SQL은 `mysql/charset.cnf`(클라이언트 문자셋 utf8mb4)가 있어야 한글이 깨지지 않습니다. 이 설정이 생기기 전에 만든 DB는 학과·과목 이름 같은 한글이 깨져 있으므로(예: `/api/departments`의 학과 이름이 `í•™ê³¼`처럼 나옴) 아래처럼 다시 구축합니다.
+
+```bash
+docker compose down
+docker volume ls | grep mysql-data        # 볼륨 이름 확인 (보통 deploy_mysql-data)
+docker volume rm deploy_mysql-data        # DB 데이터 삭제
+docker compose up -d mysql                 # 이후는 위 순서대로 비밀번호 설정 → 전체 기동
+```
 
 ## 5. 프론트엔드(Vercel)와 연결
 

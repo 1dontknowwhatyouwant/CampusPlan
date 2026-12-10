@@ -17,6 +17,8 @@ services:
       - mysql-data:/var/lib/mysql
       # 메모리가 작은 서버용 설정
       - ./mysql/low-memory.cnf:/etc/mysql/conf.d/low-memory.cnf:ro
+      # 초기화 SQL의 한글이 깨지지 않게 mysql 클라이언트 문자셋을 utf8mb4 로 (charset.cnf 참고)
+      - ./mysql/charset.cnf:/etc/mysql/conf.d/charset.cnf:ro
       # 처음 만들 때만 파일 이름 순서(01→06)로 실행된다. 데이터 볼륨이 있으면 다시 실행되지 않는다.
       - ../database/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ../database/routines/02_triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
