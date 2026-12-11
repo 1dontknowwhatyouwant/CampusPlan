@@ -81,34 +81,53 @@ export default function GradesPage() {
     void credits.reload();
   }
 
-  const rows = (enrollments.data ?? []).map((e) => overrides[e.enrollmentId] ?? e);
+  const rows = (enrollments.data ?? []).map(
+    (e) => overrides[e.enrollmentId] ?? e,
+  );
   const groups: { key: number; label: string; items: Enrollment[] }[] = [];
   for (const row of rows) {
     const last = groups[groups.length - 1];
     if (last && last.key === row.semesterId) last.items.push(row);
-    else groups.push({ key: row.semesterId, label: semesterLabel(row), items: [row] });
+    else
+      groups.push({
+        key: row.semesterId,
+        label: semesterLabel(row),
+        items: [row],
+      });
   }
 
   return (
     <>
-      <PageHeader
-        title="학점/성적"
-        description="성적 척도(A+~F, P/NP)는 임시 가정입니다. 이수 여부와 학점 합계는 DB가 계산한 값입니다."
-      />
+      <PageHeader title="학점/성적" />
 
       <Panel title="이수 학점">
         {credits.error && !credits.data ? (
           <ErrorNotice error={credits.error} onRetry={credits.reload} />
         ) : (
           <dl className="grid grid-cols-3 gap-4">
-            <Stat label="총 학점" value={credits.data ? formatNumber(credits.data.totalCredits) : "–"} unit="학점" />
-            <Stat label="전공" value={credits.data ? formatNumber(credits.data.majorCredits) : "–"} unit="학점" />
-            <Stat label="교양" value={credits.data ? formatNumber(credits.data.generalCredits) : "–"} unit="학점" />
+            <Stat
+              label="총 학점"
+              value={
+                credits.data ? formatNumber(credits.data.totalCredits) : "–"
+              }
+              unit="학점"
+            />
+            <Stat
+              label="전공"
+              value={
+                credits.data ? formatNumber(credits.data.majorCredits) : "–"
+              }
+              unit="학점"
+            />
+            <Stat
+              label="교양"
+              value={
+                credits.data ? formatNumber(credits.data.generalCredits) : "–"
+              }
+              unit="학점"
+            />
           </dl>
         )}
-        <p className="mt-4 text-xs text-muted">
-          이수 완료된 과목만 집계하며, 같은 과목을 재수강했으면 한 번만 인정합니다.
-        </p>
       </Panel>
 
       <Panel
@@ -125,7 +144,9 @@ export default function GradesPage() {
               value={semesterId}
               onChange={(e) => {
                 setOverrides({});
-                setSemesterId(e.target.value === "" ? "" : Number(e.target.value));
+                setSemesterId(
+                  e.target.value === "" ? "" : Number(e.target.value),
+                );
               }}
             >
               <option value="">전체 학기</option>
@@ -168,7 +189,9 @@ export default function GradesPage() {
                       <tr className="border-b border-line text-left text-xs text-muted">
                         <th className="py-2 pr-3 font-medium">과목코드</th>
                         <th className="py-2 pr-3 font-medium">과목명</th>
-                        <th className="py-2 pr-3 text-right font-medium">학점</th>
+                        <th className="py-2 pr-3 text-right font-medium">
+                          학점
+                        </th>
                         <th className="py-2 pr-3 font-medium">구분</th>
                         <th className="py-2 pr-3 font-medium">성적</th>
                         <th className="py-2 font-medium">이수</th>
@@ -176,16 +199,31 @@ export default function GradesPage() {
                     </thead>
                     <tbody>
                       {group.items.map((e) => (
-                        <tr key={e.enrollmentId} className="border-b border-line align-top last:border-0">
-                          <td className="num py-2.5 pr-3 text-muted">{e.courseCode}</td>
-                          <td className="truncate py-2.5 pr-3">{e.courseName}</td>
-                          <td className="num py-2.5 pr-3 text-right">{formatNumber(e.credits)}</td>
-                          <td className="py-2.5 pr-3 text-muted">{e.category}</td>
+                        <tr
+                          key={e.enrollmentId}
+                          className="border-b border-line align-top last:border-0"
+                        >
+                          <td className="num py-2.5 pr-3 text-muted">
+                            {e.courseCode}
+                          </td>
+                          <td className="truncate py-2.5 pr-3">
+                            {e.courseName}
+                          </td>
+                          <td className="num py-2.5 pr-3 text-right">
+                            {formatNumber(e.credits)}
+                          </td>
+                          <td className="py-2.5 pr-3 text-muted">
+                            {e.category}
+                          </td>
                           <td className="py-1.5 pr-3">
                             <GradeSelect enrollment={e} onSaved={onSaved} />
                           </td>
                           <td className="py-2.5">
-                            {e.completed ? <Badge tone="ok">이수</Badge> : <Badge>미이수</Badge>}
+                            {e.completed ? (
+                              <Badge tone="ok">이수</Badge>
+                            ) : (
+                              <Badge>미이수</Badge>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -196,7 +234,9 @@ export default function GradesPage() {
             ))}
           </div>
         )}
-        <p className="mt-4 text-xs text-muted">수강 등록과 취소는 시간표 화면에서 합니다.</p>
+        <p className="mt-4 text-xs text-muted">
+          수강 등록과 취소는 시간표 화면에서 합니다.
+        </p>
       </Panel>
     </>
   );
