@@ -33,34 +33,45 @@ function RuleRow({ rule }: { rule: GraduationRule }) {
         {!rule.isVerified && <TentativeBadge />}
       </div>
 
-      {rule.ruleType === "REQUIRED_COURSE" ? (
-        <p className="mt-2 text-sm text-muted">{rule.isMet ? "이수" : "미이수"}</p>
-      ) : (
-        <div className="mt-3">
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span>
-              <span className="num font-medium">{formatNumber(rule.currentValue)}</span>
-              <span className="text-muted">
-                {" "}
-                / <span className="num">{formatNumber(rule.requiredValue)}</span> {unit}
-              </span>
+      <div className="mt-3">
+        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <span>
+            <span className="num font-medium">{formatNumber(rule.currentValue)}</span>
+            <span className="text-muted">
+              {" "}
+              / <span className="num">{formatNumber(rule.requiredValue)}</span> {unit}
             </span>
-            {!rule.isMet && rule.requiredValue > rule.currentValue && (
-              <span className="text-muted">
-                <span className="num">{formatNumber(rule.requiredValue - rule.currentValue)}</span>{" "}
-                {unit} 부족
-              </span>
-            )}
-          </div>
-          <Progress value={rule.currentValue} max={rule.requiredValue} met={rule.isMet} />
+          </span>
+          {!rule.isMet && rule.requiredValue > rule.currentValue && (
+            <span className="text-muted">
+              <span className="num">{formatNumber(rule.requiredValue - rule.currentValue)}</span>{" "}
+              {unit} 부족
+            </span>
+          )}
         </div>
-      )}
+        <Progress value={rule.currentValue} max={rule.requiredValue} met={rule.isMet} />
+      </div>
+    </li>
+  );
+}
+
+/** 필수 과목 규칙(REQUIRED_COURSE)은 과목 이름과 이수 여부만 한 줄로 보여 줍니다. */
+function CourseRow({ rule }: { rule: GraduationRule }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+      <span className="flex flex-wrap items-center gap-2">
+        <span>{rule.ruleName}</span>
+        {!rule.isVerified && <TentativeBadge />}
+      </span>
+      <Badge tone={rule.isMet ? "ok" : "warn"}>{rule.isMet ? "이수" : "미이수"}</Badge>
     </li>
   );
 }
 
 export default function GraduationPage() {
   const { data, error, loading, reload } = useApi(api.graduationCheck, "graduation");
+  const valueRules = data?.rules.filter((r) => r.ruleType !== "REQUIRED_COURSE") ?? [];
+  const courseRules = data?.rules.filter((r) => r.ruleType === "REQUIRED_COURSE") ?? [];
 
   return (
     <>
@@ -103,21 +114,47 @@ export default function GraduationPage() {
             </p>
           )}
 
-          <Panel title="기준별 결과">
-            {data.rules.length === 0 ? (
+          {data.rules.length === 0 ? (
+            <Panel title="기준별 결과">
               <Empty>적용되는 졸업 규칙이 없어 판정할 수 없습니다.</Empty>
-            ) : (
-              <ul className="divide-y divide-line">
-                {data.rules.map((rule) => (
-                  <RuleRow key={rule.ruleId} rule={rule} />
-                ))}
-              </ul>
-            )}
-          </Panel>
+            </Panel>
+          ) : (
+            <div className="space-y-4">
+              {valueRules.length > 0 && (
+                <Panel title="학점·봉사시간">
+                  <ul className="divide-y divide-line">
+                    {valueRules.map((rule) => (
+                      <RuleRow key={rule.ruleId} rule={rule} />
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+              {courseRules.length > 0 && (
+                <Panel
+                  title="필수 과목"
+                  actions={
+                    <span className="num text-sm text-muted">
+                      {courseRules.filter((r) => r.isMet).length} / {courseRules.length} 이수
+                    </span>
+                  }
+                >
+                  <ul className="divide-y divide-line">
+                    {courseRules.map((rule) => (
+                      <CourseRow key={rule.ruleId} rule={rule} />
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+            </div>
+          )}
 
-          <p className="mt-4 text-xs text-muted">
-            교양필수·교양선택 세부 학점과 필수 과목 기준은 아직 DB에 없어 진단에 포함되지 않습니다.
-          </p>
+          <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-muted">
+            <li>
+              교양필수 과목은 2023~2026학번만 진단합니다. 융합적사고와글쓰기·대학생활세미나는 과목
+              자료(2026학년도 2학기 시간표)에 없어 진단하지 않습니다.
+            </li>
+            <li>지역사회와봉사의 사회봉사 인증, 교양필수·교양선택 세부 학점은 진단하지 않습니다.</li>
+          </ul>
         </>
       ) : null}
     </>

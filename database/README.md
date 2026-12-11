@@ -2,7 +2,7 @@
 
 CampusPlan의 MySQL 데이터베이스 설계와 SQL 스크립트를 관리하는 디렉터리입니다. 학점 집계, 봉사활동 승인 및 누적 시간 반영, 졸업요건 진단의 기준과 처리는 데이터베이스 구조 및 객체와 일관되게 관리합니다.
 
-> 현재 `schema/`, `routines/`, `seeds/` 폴더에 SQL 초안(v2)이 있습니다. MySQL 8.0(Docker)에서 아래 초기 구축 순서대로 01~06을 오류 없이 실행하고, 테스트 데이터 기준으로 학점 집계·이수 여부 트리거·봉사 일괄 승인·졸업 진단 뷰·시간표 충돌 방지 동작을 확인했습니다. 성적 척도, 졸업 기준 등은 공식 자료 확인 전의 임시 가정이므로 확정본은 아닙니다.
+> 현재 `schema/`, `routines/`, `seeds/` 폴더에 SQL 초안(v2)이 있습니다. MySQL 8.0(Docker)에서 아래 초기 구축 순서대로 01~07을 오류 없이 실행하고, 테스트 데이터 기준으로 학점 집계·이수 여부 트리거·봉사 일괄 승인·졸업 진단 뷰·시간표 충돌 방지 동작을 확인했습니다. 성적 척도, 졸업 기준 등은 공식 자료 확인 전의 임시 가정이므로 확정본은 아닙니다.
 
 ## 1. 기술 환경 및 권장 도구
 
@@ -28,7 +28,8 @@ database/
 └── seeds/
     ├── README.md
     ├── 05_seed_master.sql            # 확인된 기준 데이터
-    └── 06_seed_test.sql              # 개발·시연용 테스트 데이터
+    ├── 06_seed_test.sql              # 개발·시연용 테스트 데이터
+    └── 07_seed_required_courses.sql  # 교양필수 과목 졸업 규칙 (공식 자료, 반복 실행 가능)
 ```
 
 ### 폴더별 관리 대상
@@ -53,6 +54,7 @@ database/
 - `06_seed_test.sql`의 테스트 과목은 코드 `TEST-*`, 이름 `[테스트] ...`로 구분하며 `course_id`는 자동 증가를 사용합니다.
 - 졸업학점표의 `첨단항공공학과`는 모집자료(`Department`)에서 `첨단항공학과`이므로 `Department` 이름으로 입력했습니다. 같은 학부를 다르게 부르는 이름(예: 스포츠학부/해양·스포츠학부, 융합교양학부/융합학부)은 `convert_csv.py`의 `COLLEGE_ALIASES`로 맞춥니다.
 - `06_seed_test.sql`의 규칙은 시연용 임시값(`is_verified = FALSE`)이며, 같은 학생에게 공식 규칙과 함께 표시됩니다.
+- `07_seed_required_courses.sql`의 교양필수 과목 규칙(`REQUIRED_COURSE`, `is_verified = TRUE`)은 `data_sources/official/학번별_교양필수_대체과목.csv` 기준이며 2023~2026학번만 넣었습니다. 과목 테이블에 있는 과목만 규칙으로 만들어, 시간표에 없는 `융합적사고와글쓰기`(2024학번~, 2023학번은 대체과목)와 `대학생활세미나`(2025학번~)는 진단하지 않습니다. `지역사회와봉사`는 과목 이수만 보고 사회봉사 인증은 보지 않습니다. 2026학번 충남 RISE융합학부의 첨단항공학과·항공서비스경영학과·모빌리티융합디자인학과는 원본 표에서 교양필수가 '-'라 제외했습니다.
 - `Account`는 로그인 계정(`STUDENT`는 학생 1명에 연결, `ADMIN`은 연결 없음)이며, 비밀번호는 `pbkdf2_sha256$반복횟수$salt$hash` 형식 해시로 저장합니다. `06_seed_test.sql`의 테스트 계정(`student1`, `student2`, `admin`)은 개발·시연용입니다. 테스트 비밀번호는 `06_seed_test.sql` 주석에 있습니다.
 - `05_seed_master.sql`의 입학년도 2026 학과 데이터가 출처 URL `admission2028.pdf`를 가리키므로, 연도·출처가 맞는지 확인이 필요합니다.
 
@@ -86,11 +88,13 @@ docker run -d --name campusplan-mysql -p 127.0.0.1:3306:3306 \
 4. `routines/04_views.sql` 실행: 뷰 생성
 5. `seeds/05_seed_master.sql` 실행: 출처를 확인한 기준 데이터 입력
 6. `seeds/06_seed_test.sql` 실행: 개발·시연용 테스트 데이터 입력
-7. 주요 조회와 데이터베이스 객체 동작 확인
+7. `seeds/07_seed_required_courses.sql` 실행: 교양필수 과목 졸업 규칙 입력
+8. 주요 조회와 데이터베이스 객체 동작 확인
 
 - 스키마가 v2로 바뀌어(예: `Student.department_id`, `GraduationRule` 구조) 이전 버전 테이블이 있는 로컬 DB에서는 `01_schema.sql`이 구조를 바꾸지 못합니다. 개발용 로컬 DB라면 `DROP DATABASE campusplan;` 후 처음부터 다시 실행합니다.
 - `02_triggers.sql`, `03_procedures.sql`은 `DELIMITER`를 사용하므로 MySQL Workbench 또는 `mysql` CLI에서 실행합니다(JDBC로 실행 불가).
 - `06_seed_test.sql`은 초기화 전용이며 같은 DB에 두 번 실행하면 키 중복 오류가 납니다.
+- `07_seed_required_courses.sql`은 다시 실행해도 같은 규칙을 중복해서 넣지 않습니다. 이미 만든 DB에는 이 파일만 `mysql` CLI로 실행하면 됩니다(`--default-character-set=utf8mb4`).
 
 실행 순서가 변경되면 관련 의존성을 확인하고 이 문서도 함께 갱신합니다. 초기화 스크립트를 운영 중인 데이터베이스에 재실행하면 데이터가 중복되거나 변경될 수 있으므로, 각 스크립트가 초기화용인지 반복 적용 가능한지 명시합니다.
 

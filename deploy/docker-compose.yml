@@ -19,13 +19,14 @@ services:
       - ./mysql/low-memory.cnf:/etc/mysql/conf.d/low-memory.cnf:ro
       # 초기화 SQL의 한글이 깨지지 않게 mysql 클라이언트 문자셋을 utf8mb4 로 (charset.cnf 참고)
       - ./mysql/charset.cnf:/etc/mysql/conf.d/charset.cnf:ro
-      # 처음 만들 때만 파일 이름 순서(01→06)로 실행된다. 데이터 볼륨이 있으면 다시 실행되지 않는다.
+      # 처음 만들 때만 파일 이름 순서(01→07)로 실행된다. 데이터 볼륨이 있으면 다시 실행되지 않는다.
       - ../database/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ../database/routines/02_triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
       - ../database/routines/03_procedures.sql:/docker-entrypoint-initdb.d/03_procedures.sql:ro
       - ../database/routines/04_views.sql:/docker-entrypoint-initdb.d/04_views.sql:ro
       - ../database/seeds/05_seed_master.sql:/docker-entrypoint-initdb.d/05_seed_master.sql:ro
       - ../database/seeds/06_seed_test.sql:/docker-entrypoint-initdb.d/06_seed_test.sql:ro
+      - ../database/seeds/07_seed_required_courses.sql:/docker-entrypoint-initdb.d/07_seed_required_courses.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
