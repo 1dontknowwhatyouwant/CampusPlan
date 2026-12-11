@@ -612,7 +612,7 @@ export default function TimetablePage() {
             </Panel>
           )}
 
-          <div className="grid gap-3 lg:gap-4 xl:grid-cols-[1fr_22rem]">
+          <div className="grid gap-3 lg:gap-4 xl:grid-cols-[1fr_22rem] [&>*]:min-w-0">
             <Panel
               title={
                 semester
