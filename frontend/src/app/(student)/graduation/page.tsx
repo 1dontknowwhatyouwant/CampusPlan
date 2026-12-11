@@ -102,16 +102,12 @@ export default function GraduationPage() {
         <ErrorNotice error={error} onRetry={reload} />
       ) : data ? (
         <>
-          <div
-            className={`mb-4 rounded-lg border px-5 py-4 ${
-              data.allMet === true
-                ? "border-ok/30 bg-ok-soft text-ok"
-                : data.allMet === false
-                  ? "border-warn/30 bg-warn-soft text-warn"
-                  : "border-line bg-surface text-muted"
-            }`}
-          >
-            <p className="text-lg font-semibold">
+          <section className="mb-3 rounded-lg bg-panel p-6 sm:p-8 lg:mb-4">
+            <p
+              className={`text-[0.9375rem] font-bold ${
+                data.allMet === true ? "text-ok" : data.allMet === false ? "text-warn" : "text-muted"
+              }`}
+            >
               {data.allMet === true
                 ? "모든 기준 충족"
                 : data.allMet === false
@@ -119,12 +115,16 @@ export default function GraduationPage() {
                   : "판정할 규칙 없음"}
             </p>
             {data.rules.length > 0 && (
-              <p className="mt-0.5 text-sm">
-                {data.rules.length}개 기준 중{" "}
-                {data.rules.filter((r) => r.isMet).length}개 충족
+              <p className="mt-2 flex items-baseline gap-1">
+                <span className="num text-[2.75rem] leading-none font-bold tracking-[-0.03em]">
+                  {data.rules.filter((r) => r.isMet).length}
+                </span>
+                <span className="text-xl font-bold text-ink-soft">
+                  / {data.rules.length}개 기준 충족
+                </span>
               </p>
             )}
-          </div>
+          </section>
 
           {data.rules.length === 0 ? (
             <Panel title="기준별 결과">

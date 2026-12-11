@@ -97,14 +97,14 @@ export default function SignupPage() {
   return (
     <AuthLayout>
       <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
-        <h1 className="text-2xl font-semibold tracking-tight">회원가입</h1>
+        <h1 className="text-[1.625rem] font-bold tracking-[-0.02em]">회원가입</h1>
         <p className="mt-1 text-sm text-muted">
           학생 계정을 만듭니다. 가입하면 바로 로그인됩니다.
         </p>
 
         <div className="mt-8 space-y-4">
           <div>
-            <label htmlFor="loginId" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="loginId" className="mb-2 block text-sm font-semibold text-ink-soft">
               아이디
             </label>
             <input
@@ -130,7 +130,7 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="password" className="mb-2 block text-sm font-semibold text-ink-soft">
               비밀번호
             </label>
             <input
@@ -155,7 +155,7 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="passwordConfirm" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="passwordConfirm" className="mb-2 block text-sm font-semibold text-ink-soft">
               비밀번호 확인
             </label>
             <input
@@ -179,7 +179,7 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="name" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="name" className="mb-2 block text-sm font-semibold text-ink-soft">
               이름
             </label>
             <input
@@ -200,7 +200,7 @@ export default function SignupPage() {
 
           <div className="grid grid-cols-[7rem_1fr] gap-3">
             <div>
-              <label htmlFor="admissionYear" className="mb-1.5 block text-sm font-medium">
+              <label htmlFor="admissionYear" className="mb-2 block text-sm font-semibold text-ink-soft">
                 입학년도
               </label>
               <select
@@ -223,7 +223,7 @@ export default function SignupPage() {
               </select>
             </div>
             <div className="min-w-0">
-              <label htmlFor="departmentId" className="mb-1.5 block text-sm font-medium">
+              <label htmlFor="departmentId" className="mb-2 block text-sm font-semibold text-ink-soft">
                 학과
               </label>
               <select
@@ -265,7 +265,7 @@ export default function SignupPage() {
 
         <button
           type="submit"
-          className="btn btn-primary mt-6 w-full"
+          className="btn btn-primary mt-7 min-h-[3.25rem] w-full text-base"
           disabled={submitting || !ready || state.status === "loading"}
         >
           {submitting ? "가입 중…" : "가입하기"}

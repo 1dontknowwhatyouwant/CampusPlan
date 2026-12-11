@@ -51,7 +51,7 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
-        <h1 className="text-2xl font-semibold tracking-tight">로그인</h1>
+        <h1 className="text-[1.625rem] font-bold tracking-[-0.02em]">로그인</h1>
         <p className="mt-1 text-sm text-muted">
           아이디와 비밀번호를 입력하세요.
         </p>
@@ -60,7 +60,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="loginId"
-              className="mb-1.5 block text-sm font-medium"
+              className="mb-2 block text-sm font-semibold text-ink-soft"
             >
               아이디
             </label>
@@ -79,7 +79,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="password"
-              className="mb-1.5 block text-sm font-medium"
+              className="mb-2 block text-sm font-semibold text-ink-soft"
             >
               비밀번호
             </label>
@@ -109,7 +109,7 @@ export default function LoginPage() {
 
         <button
           type="submit"
-          className="btn btn-primary mt-6 w-full"
+          className="btn btn-primary mt-7 min-h-[3.25rem] w-full text-base"
           disabled={
             submitting ||
             !loginId.trim() ||

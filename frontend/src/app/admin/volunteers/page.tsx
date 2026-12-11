@@ -118,7 +118,7 @@ export default function AdminVolunteersPage() {
         title="봉사 승인"
         description="학생이 등록한 봉사 내역을 승인하거나 승인을 취소합니다. 반려 기능과 승인자 기록은 없습니다."
         actions={
-          <div role="group" aria-label="상태 필터" className="flex rounded-md border border-line bg-panel p-0.5">
+          <div role="group" aria-label="상태 필터" className="segmented">
             {FILTERS.map((f) => (
               <button
                 key={f.label}
@@ -128,9 +128,6 @@ export default function AdminVolunteersPage() {
                   setMessage(null);
                   setStatus(f.value);
                 }}
-                className={`min-h-8 rounded-sm px-3 text-sm transition-colors ${
-                  status === f.value ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"
-                }`}
               >
                 {f.label}
               </button>
@@ -155,7 +152,9 @@ export default function AdminVolunteersPage() {
       ) : error ? (
         <ErrorNotice error={error} onRetry={reload} />
       ) : groups.length === 0 ? (
-        <Empty>{status ? `${status} 상태의 내역이 없습니다.` : "봉사 내역이 없습니다."}</Empty>
+        <Panel>
+          <Empty>{status ? `${status} 상태의 내역이 없습니다.` : "봉사 내역이 없습니다."}</Empty>
+        </Panel>
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {
