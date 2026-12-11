@@ -1,4 +1,4 @@
-// 화면 공통 부품. 한 가지 카드·버튼·배지 모양만 씁니다(docs/DESIGN.md).
+// 화면 공통 부품. 테두리 없는 흰 카드 한 모양, 채움 버튼, 둥근 배지만 씁니다(docs/DESIGN.md).
 import { errorMessage } from "@/lib/api";
 
 export function PageHeader({
@@ -11,12 +11,17 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-4 px-1 lg:mb-7">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="text-[1.625rem] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
+        {description && <p className="mt-1.5 text-[0.9375rem] text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {/* 회색 바탕 위에 놓이므로 입력·보조 버튼을 흰색으로 */}
+      {actions && (
+        <div className="flex flex-wrap gap-2 [&_.btn-secondary]:bg-panel [&_.btn-secondary:hover]:bg-surface-strong [&_.field]:bg-panel [&_.segmented]:bg-surface-strong">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -33,10 +38,10 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-lg border border-line bg-panel p-5 ${className}`}>
+    <section className={`rounded-lg bg-panel p-5 sm:p-6 ${className}`}>
       {(title || actions) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-base font-semibold">{title}</h2>}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="text-lg font-bold tracking-[-0.01em]">{title}</h2>}
           {actions}
         </div>
       )}
@@ -47,7 +52,7 @@ export function Panel({
 
 export function Loading({ label = "불러오는 중" }: { label?: string }) {
   return (
-    <p className="py-8 text-center text-sm text-muted" role="status">
+    <p className="py-10 text-center text-[0.9375rem] text-faint" role="status">
       {label}…
     </p>
   );
@@ -65,7 +70,7 @@ export function ErrorNotice({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
     >
       <span>{message ?? errorMessage(error)}</span>
       {onRetry && (
@@ -89,7 +94,7 @@ export function InlineError({ message }: { message: string | null }) {
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">
+    <div className="rounded-md bg-surface px-4 py-10 text-center text-[0.9375rem] leading-relaxed text-muted">
       {children}
     </div>
   );
@@ -107,7 +112,7 @@ const toneClass: Record<Tone, string> = {
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClass[tone]}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${toneClass[tone]}`}
     >
       {children}
     </span>
@@ -124,14 +129,14 @@ export function Progress({ value, max, met }: { value: number; max: number; met:
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <div
-      className="h-2 w-full overflow-hidden rounded-full bg-surface"
+      className="h-2.5 w-full overflow-hidden rounded-full bg-surface"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
     >
       <div
-        className={`h-full rounded-full ${met ? "bg-ok" : "bg-warn"}`}
+        className={`h-full rounded-full transition-[width] duration-700 ease-out ${met ? "bg-ok" : "bg-warn"}`}
         style={{ width: `${ratio * 100}%` }}
       />
     </div>
@@ -142,9 +147,9 @@ export function Stat({ label, value, unit }: { label: string; value: React.React
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 flex items-baseline gap-1">
-        <span className="num text-2xl font-medium">{value}</span>
-        {unit && <span className="text-sm text-muted">{unit}</span>}
+      <dd className="mt-1.5 flex items-baseline gap-0.5">
+        <span className="num text-[1.75rem] leading-none font-bold tracking-[-0.02em]">{value}</span>
+        {unit && <span className="text-[0.9375rem] font-semibold text-ink-soft">{unit}</span>}
       </dd>
     </div>
   );

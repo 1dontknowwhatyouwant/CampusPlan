@@ -5,15 +5,15 @@ import { DAYS, type Slot, type TimetableEntry } from "@/lib/types";
 
 const MIN_PERIODS = 9;
 
-// 과목마다 다른 바탕색. 청록 계열 안에서 구분만 되도록 둡니다(보라 계열 제외).
+// 과목마다 다른 옅은 바탕색. 글자색은 같은 계열의 진한 색으로 대비를 맞춥니다.
 const TINTS = [
-  "bg-[#dcebe9] text-[#06525c]",
-  "bg-[#e3ecf5] text-[#1d4f7a]",
-  "bg-[#f3ead9] text-[#7a4b06]",
-  "bg-[#e6efdc] text-[#3d5f17]",
-  "bg-[#f5e3df] text-[#8a2e22]",
-  "bg-[#e1eef0] text-[#0f5662]",
-  "bg-[#ece8de] text-[#5b4a1f]",
+  "bg-[#e9f0fe] text-[#1b4fb8]",
+  "bg-[#e3f6ef] text-[#0b6b4c]",
+  "bg-[#fff0e6] text-[#a4400a]",
+  "bg-[#fdeaf1] text-[#a3224f]",
+  "bg-[#fff6d9] text-[#7a5a00]",
+  "bg-[#e6f4fb] text-[#0d5a7d]",
+  "bg-[#efeafd] text-[#4a33a3]",
 ];
 
 export interface GridCell {
@@ -54,7 +54,7 @@ export function TimetableGrid({
               <span className="sr-only">교시</span>
             </th>
             {DAYS.map((day) => (
-              <th key={day} scope="col" className="pb-2 text-center text-xs font-medium text-muted">
+              <th key={day} scope="col" className="pb-2 text-center text-sm font-semibold text-muted">
                 {day}
               </th>
             ))}
@@ -72,7 +72,7 @@ export function TimetableGrid({
                 return (
                   <td
                     key={day}
-                    className={`border border-line p-0.5 align-top ${compact ? "h-9" : "h-14"}`}
+                    className={`border border-line p-[3px] align-top ${compact ? "h-9" : "h-16"}`}
                   >
                     {cell &&
                       (onSlotClick ? (
@@ -81,16 +81,16 @@ export function TimetableGrid({
                           onClick={() => onSlotClick(cell)}
                           aria-pressed={selectedScheduleId === cell.slot.scheduleId}
                           aria-label={`${day}요일 ${period}교시 ${cell.entry.courseName}${cell.slot.room ? ` ${cell.slot.room}` : ""} 선택`}
-                          className={`h-full w-full rounded-sm px-1.5 py-1 text-left transition-shadow ${cell.tint} ${
+                          className={`h-full w-full rounded-sm px-2 py-1.5 text-left transition-shadow ${cell.tint} ${
                             selectedScheduleId === cell.slot.scheduleId
-                              ? "ring-2 ring-ink"
-                              : "hover:ring-1 hover:ring-line-strong"
+                              ? "ring-2 ring-accent"
+                              : "hover:ring-2 hover:ring-current/20"
                           }`}
                         >
                           <CellText cell={cell} compact={compact} />
                         </button>
                       ) : (
-                        <div className={`h-full rounded-sm px-1.5 py-1 ${cell.tint}`}>
+                        <div className={`h-full rounded-sm px-2 ${compact ? "py-1" : "py-1.5"} ${cell.tint}`}>
                           <CellText cell={cell} compact={compact} />
                         </div>
                       ))}
@@ -108,7 +108,7 @@ export function TimetableGrid({
 function CellText({ cell, compact }: { cell: GridCell; compact: boolean }) {
   return (
     <>
-      <span className="line-clamp-1 block font-medium">{cell.entry.courseName}</span>
+      <span className={`block leading-tight font-semibold ${compact ? "line-clamp-1" : "line-clamp-2"}`}>{cell.entry.courseName}</span>
       {!compact && cell.slot.room && (
         <span className="line-clamp-1 block text-xs opacity-80">{cell.slot.room}</span>
       )}

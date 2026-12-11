@@ -68,7 +68,7 @@ function VolunteerForm({ onCreated }: { onCreated: () => void }) {
     <form onSubmit={onSubmit} noValidate>
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem_7rem_auto] sm:items-end">
         <div>
-          <label htmlFor="v-name" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="v-name" className="mb-2 block text-sm font-semibold text-ink-soft">
             활동명
           </label>
           <input
@@ -80,7 +80,7 @@ function VolunteerForm({ onCreated }: { onCreated: () => void }) {
           />
         </div>
         <div>
-          <label htmlFor="v-date" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="v-date" className="mb-2 block text-sm font-semibold text-ink-soft">
             활동일
           </label>
           <input
@@ -92,7 +92,7 @@ function VolunteerForm({ onCreated }: { onCreated: () => void }) {
           />
         </div>
         <div>
-          <label htmlFor="v-hours" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="v-hours" className="mb-2 block text-sm font-semibold text-ink-soft">
             시간
           </label>
           <input
@@ -151,16 +151,13 @@ export default function VolunteersPage() {
         className="mt-4"
         title="봉사 내역"
         actions={
-          <div role="group" aria-label="상태 필터" className="flex rounded-md border border-line p-0.5">
+          <div role="group" aria-label="상태 필터" className="segmented">
             {FILTERS.map((f) => (
               <button
                 key={f.label}
                 type="button"
                 aria-pressed={status === f.value}
                 onClick={() => setStatus(f.value)}
-                className={`min-h-8 rounded-sm px-3 text-sm transition-colors ${
-                  status === f.value ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"
-                }`}
               >
                 {f.label}
               </button>
