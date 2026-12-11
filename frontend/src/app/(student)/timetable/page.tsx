@@ -40,10 +40,18 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
     if (!Number.isInteger(y)) return setError("연도를 숫자로 입력하세요");
     setSubmitting(true);
     try {
-      onCreated(await api.createSemester({ year: y, term: Number(term) as 1 | 2, status }));
+      onCreated(
+        await api.createSemester({
+          year: y,
+          term: Number(term) as 1 | 2,
+          status,
+        }),
+      );
     } catch (err) {
       setError(
-        err instanceof ApiError && err.code === "DUPLICATE" ? "이미 있는 학기입니다" : errorMessage(err),
+        err instanceof ApiError && err.code === "DUPLICATE"
+          ? "이미 있는 학기입니다"
+          : errorMessage(err),
       );
     } finally {
       setSubmitting(false);
@@ -82,7 +90,10 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
           </select>
         </div>
         <div>
-          <label htmlFor="s-status" className="mb-1.5 block text-sm font-medium">
+          <label
+            htmlFor="s-status"
+            className="mb-1.5 block text-sm font-medium"
+          >
             상태
           </label>
           <select
@@ -102,7 +113,8 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
       </div>
       <InlineError message={error} />
       <p className="mt-2 text-xs text-muted">
-        학기 상태는 만든 뒤 바꿀 수 없습니다. 재학 학기를 새로 만들면 대시보드의 이번 학기가 그 학기로 바뀝니다.
+        학기 상태는 만든 뒤 바꿀 수 없습니다. 재학 학기를 새로 만들면 대시보드의
+        이번 학기가 그 학기로 바뀝니다.
       </p>
     </form>
   );
@@ -125,7 +137,9 @@ function ScheduleForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const [rows, setRows] = useState<SlotDraft[]>([{ day: "월", period: "1", room: "" }]);
+  const [rows, setRows] = useState<SlotDraft[]>([
+    { day: "월", period: "1", room: "" },
+  ]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -136,8 +150,16 @@ function ScheduleForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const slots = rows.map((r) => ({ day: r.day, period: Number(r.period), room: r.room.trim() }));
-    if (slots.some((s) => !Number.isInteger(s.period) || s.period < 1 || s.period > 15))
+    const slots = rows.map((r) => ({
+      day: r.day,
+      period: Number(r.period),
+      room: r.room.trim(),
+    }));
+    if (
+      slots.some(
+        (s) => !Number.isInteger(s.period) || s.period < 1 || s.period > 15,
+      )
+    )
       return setError("교시는 1~15 사이 정수로 입력하세요");
     setSubmitting(true);
     try {
@@ -150,18 +172,29 @@ function ScheduleForm({
           : err instanceof ApiError && err.code === "DUPLICATE"
             ? "이 과목에 같은 요일·교시가 이미 있습니다."
             : errorMessage(err);
-      setError(rows.length > 1 ? `${base} 하나라도 실패하면 입력한 칸 전체가 등록되지 않습니다.` : base);
+      setError(
+        rows.length > 1
+          ? `${base} 하나라도 실패하면 입력한 칸 전체가 등록되지 않습니다.`
+          : base,
+      );
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-3 rounded-md bg-surface p-3" noValidate>
+    <form
+      onSubmit={onSubmit}
+      className="mt-3 rounded-md bg-surface p-3"
+      noValidate
+    >
       <div className="space-y-2">
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-end gap-2">
             <div>
-              <label htmlFor={`d-${entry.enrollmentId}-${i}`} className="mb-1 block text-xs text-muted">
+              <label
+                htmlFor={`d-${entry.enrollmentId}-${i}`}
+                className="mb-1 block text-xs text-muted"
+              >
                 요일
               </label>
               <select
@@ -176,7 +209,10 @@ function ScheduleForm({
               </select>
             </div>
             <div>
-              <label htmlFor={`p-${entry.enrollmentId}-${i}`} className="mb-1 block text-xs text-muted">
+              <label
+                htmlFor={`p-${entry.enrollmentId}-${i}`}
+                className="mb-1 block text-xs text-muted"
+              >
                 교시
               </label>
               <input
@@ -190,7 +226,10 @@ function ScheduleForm({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <label htmlFor={`r-${entry.enrollmentId}-${i}`} className="mb-1 block text-xs text-muted">
+              <label
+                htmlFor={`r-${entry.enrollmentId}-${i}`}
+                className="mb-1 block text-xs text-muted"
+              >
                 강의실 (선택)
               </label>
               <input
@@ -206,7 +245,9 @@ function ScheduleForm({
                 type="button"
                 className="btn btn-secondary btn-sm min-h-9"
                 aria-label={`${i + 1}번째 칸 빼기`}
-                onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}
+                onClick={() =>
+                  setRows((prev) => prev.filter((_, j) => j !== i))
+                }
               >
                 빼기
               </button>
@@ -223,17 +264,31 @@ function ScheduleForm({
           onClick={() =>
             setRows((prev) => {
               const last = prev[prev.length - 1];
-              return [...prev, { ...last, period: String(Math.min(15, Number(last.period) + 1 || 1)) }];
+              return [
+                ...prev,
+                {
+                  ...last,
+                  period: String(Math.min(15, Number(last.period) + 1 || 1)),
+                },
+              ];
             })
           }
         >
           칸 더하기
         </button>
         <span className="flex-1" />
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={onCancel}
+        >
           닫기
         </button>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+        <button
+          type="submit"
+          className="btn btn-primary btn-sm"
+          disabled={submitting}
+        >
           시간 등록
         </button>
       </div>
@@ -245,15 +300,34 @@ function ScheduleForm({
 
 const PAGE_SIZE = 10;
 
-function CourseSearch({ semesterId, onEnrolled }: { semesterId: number; onEnrolled: () => void }) {
+function CourseSearch({
+  semesterId,
+  onEnrolled,
+}: {
+  semesterId: number;
+  onEnrolled: () => void;
+}) {
   const [input, setInput] = useState("");
   const [category, setCategory] = useState<CourseCategory | "">("");
-  const [query, setQuery] = useState({ q: "", category: "" as CourseCategory | "", page: 0 });
+  const [query, setQuery] = useState({
+    q: "",
+    category: "" as CourseCategory | "",
+    page: 0,
+  });
   const result = useApi(
-    () => api.courses({ q: query.q, category: query.category, page: query.page, size: PAGE_SIZE }),
+    () =>
+      api.courses({
+        q: query.q,
+        category: query.category,
+        page: query.page,
+        size: PAGE_SIZE,
+      }),
     JSON.stringify(query),
   );
-  const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    tone: "ok" | "danger";
+    text: string;
+  } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
   async function enroll(courseId: number, name: string) {
@@ -261,7 +335,10 @@ function CourseSearch({ semesterId, onEnrolled }: { semesterId: number; onEnroll
     setMessage(null);
     try {
       await api.enroll(semesterId, courseId);
-      setMessage({ tone: "ok", text: `${name}을(를) 수강 등록했습니다. 요일·교시는 수강 과목 목록에서 입력하세요.` });
+      setMessage({
+        tone: "ok",
+        text: `${name}을(를) 수강 등록했습니다. 요일·교시는 수강 과목 목록에서 입력하세요.`,
+      });
       onEnrolled();
     } catch (err) {
       setMessage({
@@ -321,7 +398,9 @@ function CourseSearch({ semesterId, onEnrolled }: { semesterId: number; onEnroll
         <p
           role="status"
           className={`mt-3 rounded-md px-3 py-2 text-sm ${
-            message.tone === "ok" ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"
+            message.tone === "ok"
+              ? "bg-ok-soft text-ok"
+              : "bg-danger-soft text-danger"
           }`}
         >
           {message.text}
@@ -361,7 +440,8 @@ function CourseSearch({ semesterId, onEnrolled }: { semesterId: number; onEnroll
             </ul>
             <div className="mt-3 flex items-center justify-between text-sm text-muted">
               <span>
-                <span className="num">{total}</span>건 중 <span className="num">{query.page + 1}</span>/
+                <span className="num">{total}</span>건 중{" "}
+                <span className="num">{query.page + 1}</span>/
                 <span className="num">{pages}</span>쪽
               </span>
               <div className="flex gap-2">
@@ -387,8 +467,7 @@ function CourseSearch({ semesterId, onEnrolled }: { semesterId: number; onEnroll
         ) : null}
       </div>
       <p className="mt-3 text-xs text-muted">
-        과목 목록에는 요일·교시·담당교수가 없어 시간은 등록 후 직접 입력합니다. 테스트 과목(TEST-*,
-        [테스트])도 검색됩니다.
+        과목 목록에는 요일·교시·담당교수가 없어 시간은 등록 후 직접 입력합니다.
       </p>
     </div>
   );
@@ -403,7 +482,8 @@ export default function TimetablePage() {
 
   // 처음에는 재학 학기 중 가장 최근 학기(목록이 최신순), 없으면 가장 최근 학기
   const list = semesters.data ?? [];
-  const defaultId = (list.find((s) => s.status === "재학") ?? list[0])?.semesterId ?? null;
+  const defaultId =
+    (list.find((s) => s.status === "재학") ?? list[0])?.semesterId ?? null;
   const semesterId = picked ?? defaultId;
   const semester = list.find((s) => s.semesterId === semesterId) ?? null;
 
@@ -416,7 +496,10 @@ export default function TimetablePage() {
   const [selected, setSelected] = useState<GridCell | null>(null);
   const [gridError, setGridError] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState<number | null>(null);
-  const [entryError, setEntryError] = useState<{ id: number; text: string } | null>(null);
+  const [entryError, setEntryError] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function deleteSlot() {
@@ -445,7 +528,8 @@ export default function TimetablePage() {
     setEntryError(null);
     try {
       await api.cancelEnrollment(entry.enrollmentId);
-      if (selected?.entry.enrollmentId === entry.enrollmentId) setSelected(null);
+      if (selected?.entry.enrollmentId === entry.enrollmentId)
+        setSelected(null);
     } catch (err) {
       setEntryError({ id: entry.enrollmentId, text: errorMessage(err) });
     } finally {
@@ -514,7 +598,10 @@ export default function TimetablePage() {
 
       {list.length === 0 ? (
         <Panel title="학기를 먼저 추가하세요">
-          <p className="mb-4 text-sm text-muted">등록된 학기가 없습니다. 학기를 만든 뒤 과목을 수강 등록할 수 있습니다.</p>
+          <p className="mb-4 text-sm text-muted">
+            등록된 학기가 없습니다. 학기를 만든 뒤 과목을 수강 등록할 수
+            있습니다.
+          </p>
           {semesterForm}
         </Panel>
       ) : (
@@ -527,19 +614,36 @@ export default function TimetablePage() {
 
           <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
             <Panel
-              title={semester ? `${semesterLabel(semester)} 주간 시간표` : "주간 시간표"}
-              actions={semester && <Badge tone={semester.status === "재학" ? "ok" : "neutral"}>{semester.status}</Badge>}
+              title={
+                semester
+                  ? `${semesterLabel(semester)} 주간 시간표`
+                  : "주간 시간표"
+              }
+              actions={
+                semester && (
+                  <Badge tone={semester.status === "재학" ? "ok" : "neutral"}>
+                    {semester.status}
+                  </Badge>
+                )
+              }
             >
               {timetable.loading && !timetable.data ? (
                 <Loading />
               ) : timetable.error ? (
-                <ErrorNotice error={timetable.error} onRetry={timetable.reload} />
+                <ErrorNotice
+                  error={timetable.error}
+                  onRetry={timetable.reload}
+                />
               ) : timetable.data ? (
                 <>
                   <TimetableGrid
                     entries={timetable.data.entries}
                     onSlotClick={(cell) =>
-                      setSelected((cur) => (cur?.slot.scheduleId === cell.slot.scheduleId ? null : cell))
+                      setSelected((cur) =>
+                        cur?.slot.scheduleId === cell.slot.scheduleId
+                          ? null
+                          : cell,
+                      )
                     }
                     selectedScheduleId={selected?.slot.scheduleId ?? null}
                   />
@@ -547,18 +651,33 @@ export default function TimetablePage() {
                     {selected ? (
                       <div className="flex flex-wrap items-center gap-3 text-sm">
                         <span>
-                          <strong className="font-medium">{selected.entry.courseName}</strong> · {selected.slot.day}요일{" "}
-                          {selected.slot.period}교시{selected.slot.room ? ` · ${selected.slot.room}` : ""}
+                          <strong className="font-medium">
+                            {selected.entry.courseName}
+                          </strong>{" "}
+                          · {selected.slot.day}요일 {selected.slot.period}교시
+                          {selected.slot.room ? ` · ${selected.slot.room}` : ""}
                         </span>
-                        <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={deleteSlot}>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={busy}
+                          onClick={deleteSlot}
+                        >
                           이 칸 삭제
                         </button>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelected(null)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setSelected(null)}
+                        >
                           선택 해제
                         </button>
                       </div>
                     ) : (
-                      <p className="text-xs text-muted">칸을 누르면 그 칸을 삭제할 수 있습니다. 교시는 번호로만 표시합니다.</p>
+                      <p className="text-xs text-muted">
+                        칸을 누르면 그 칸을 삭제할 수 있습니다. 교시는 번호로만
+                        표시합니다.
+                      </p>
                     )}
                     <InlineError message={gridError} />
                   </div>
@@ -568,20 +687,32 @@ export default function TimetablePage() {
 
             <Panel title="수강 과목">
               {timetable.data && timetable.data.entries.length === 0 ? (
-                <Empty>이 학기에 수강 등록한 과목이 없습니다. 아래에서 과목을 검색해 등록하세요.</Empty>
+                <Empty>
+                  이 학기에 수강 등록한 과목이 없습니다. 아래에서 과목을 검색해
+                  등록하세요.
+                </Empty>
               ) : (
                 <ul className="divide-y divide-line">
                   {timetable.data?.entries.map((entry) => (
-                    <li key={entry.enrollmentId} className="py-3 first:pt-0 last:pb-0">
+                    <li
+                      key={entry.enrollmentId}
+                      className="py-3 first:pt-0 last:pb-0"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-medium">{entry.courseName}</p>
                           <p className="text-xs text-muted">
-                            <span className="num">{formatNumber(entry.credits)}</span>학점 ·{" "}
+                            <span className="num">
+                              {formatNumber(entry.credits)}
+                            </span>
+                            학점 ·{" "}
                             {entry.slots.length === 0
                               ? "시간 미등록"
                               : entry.slots
-                                  .map((s) => `${s.day}${s.period}${s.room ? `(${s.room})` : ""}`)
+                                  .map(
+                                    (s) =>
+                                      `${s.day}${s.period}${s.room ? `(${s.room})` : ""}`,
+                                  )
                                   .join(", ")}
                           </p>
                         </div>
@@ -591,7 +722,11 @@ export default function TimetablePage() {
                             className="btn btn-secondary btn-sm"
                             aria-expanded={openForm === entry.enrollmentId}
                             onClick={() =>
-                              setOpenForm((cur) => (cur === entry.enrollmentId ? null : entry.enrollmentId))
+                              setOpenForm((cur) =>
+                                cur === entry.enrollmentId
+                                  ? null
+                                  : entry.enrollmentId,
+                              )
                             }
                           >
                             시간 추가
@@ -606,7 +741,9 @@ export default function TimetablePage() {
                           </button>
                         </div>
                       </div>
-                      {entryError?.id === entry.enrollmentId && <InlineError message={entryError.text} />}
+                      {entryError?.id === entry.enrollmentId && (
+                        <InlineError message={entryError.text} />
+                      )}
                       {openForm === entry.enrollmentId && (
                         <ScheduleForm
                           entry={entry}
@@ -626,7 +763,10 @@ export default function TimetablePage() {
 
           {semesterId !== null && (
             <Panel title="과목 추가" className="mt-4">
-              <CourseSearch semesterId={semesterId} onEnrolled={() => void timetable.reload()} />
+              <CourseSearch
+                semesterId={semesterId}
+                onEnrolled={() => void timetable.reload()}
+              />
             </Panel>
           )}
         </>
