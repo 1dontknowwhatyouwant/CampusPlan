@@ -62,7 +62,7 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
     <form onSubmit={onSubmit} noValidate>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label htmlFor="s-year" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="s-year" className="mb-2 block text-sm font-semibold text-ink-soft">
             연도
           </label>
           <input
@@ -76,7 +76,7 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
           />
         </div>
         <div>
-          <label htmlFor="s-term" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="s-term" className="mb-2 block text-sm font-semibold text-ink-soft">
             학기
           </label>
           <select
@@ -92,7 +92,7 @@ function SemesterForm({ onCreated }: { onCreated: (s: Semester) => void }) {
         <div>
           <label
             htmlFor="s-status"
-            className="mb-1.5 block text-sm font-medium"
+            className="mb-2 block text-sm font-semibold text-ink-soft"
           >
             상태
           </label>
@@ -612,7 +612,7 @@ export default function TimetablePage() {
             </Panel>
           )}
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
+          <div className="grid gap-3 lg:gap-4 xl:grid-cols-[1fr_22rem]">
             <Panel
               title={
                 semester
