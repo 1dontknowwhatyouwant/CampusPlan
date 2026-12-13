@@ -120,7 +120,7 @@ python3 backend/scripts/api_test.py
 - [x] **과목 API (`CourseServlet`, `CourseDao`)**: `GET /api/courses` 검색·페이지 (`Course`는 2026학년도 2학기 개설분만 담고 있어 학기별 개설 과목 조회는 만들지 않음)
 - [x] **학생 · 대시보드 API (`StudentServlet`, `DashboardServlet`)**: `GET /api/me`(학생 기본 정보), `GET /api/me/credits`, `GET /api/me/graduation-check`와 `GET /api/me/dashboard`(학생·현재 학기 시간표·학점·졸업 진단을 한 번에 반환, 재학 학기가 없으면 `timetable`만 null) 구현됨
 - [x] **수강 · 시간표 API (`EnrollmentServlet`, `EnrollmentItemServlet`, `ScheduleServlet`, `EnrollmentDao`)**: 조회(`GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`)와 쓰기(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{id}`, `POST /api/enrollments/{id}/schedules`, `DELETE /api/schedules/{id}`) 구현됨. 학기 생성(`POST /api/me/semesters`, `SemesterServlet`)도 구현됨
-- [x] **봉사활동 API (`VolunteerServlet`, `VolunteerDao`)**: 구현됨: `GET /api/me/volunteers`(승인 시간은 View `VolunteerSummary`), `POST /api/me/volunteers`(상태는 항상 `대기`), 관리자 API(`AdminVolunteerServlet`, `AdminStudentServlet`): 전체 내역 조회, 프로시저 `ApproveVolunteer`·`ApproveAllPendingVolunteer` 호출
+- [x] **봉사활동 API (`VolunteerServlet`, `VolunteerDao`)**: 구현됨: `GET /api/me/volunteers`(승인 시간은 View `VolunteerSummary`), `POST /api/me/volunteers`(상태는 항상 `대기`), 관리자 API(`AdminVolunteerServlet`, `AdminStudentServlet`): 전체 내역 조회, 프로시저 `ApproveVolunteer`·`ApproveAllPendingVolunteer`·`CancelVolunteerApproval`·`RejectVolunteer` 호출
 - [x] **학점·졸업요건 진단 API (`CreditServlet`, `GraduationServlet`, `GraduationDao`)**: `GET /api/me/credits`(View `CreditSummary`), `GET /api/me/graduation-check`(View `GraduationCheck`) 결과를 그대로 반환
 
 ### Step 5. 예외 처리 검증 및 문서 갱신

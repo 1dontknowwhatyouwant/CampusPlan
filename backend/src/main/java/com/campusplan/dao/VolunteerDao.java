@@ -156,6 +156,11 @@ public class VolunteerDao {
         changeStatus("{CALL CancelVolunteerApproval(?, ?)}", recordId, "승인된 봉사 내역만 승인을 취소할 수 있습니다.");
     }
 
+    /** 대기 내역 1건을 반려한다 (프로시저 RejectVolunteer). 대기 상태가 아니면 409 INVALID_STATE. */
+    public void reject(int recordId) {
+        changeStatus("{CALL RejectVolunteer(?, ?)}", recordId, "이미 처리된 봉사 내역입니다.");
+    }
+
     /** (IN record_id, OUT updated) 형식의 상태 변경 프로시저를 호출한다. 0건이면 404 또는 409. */
     private void changeStatus(String sql, int recordId, String invalidStateMessage) {
         try (Connection connection = DBConnectionManager.getConnection();

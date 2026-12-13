@@ -86,6 +86,30 @@ export default function AdminVolunteersPage() {
     }
   }
 
+  async function reject(record: AdminVolunteerRecord) {
+    if (
+      !window.confirm(
+        `${record.studentName} · "${record.activityName}"을(를) 반려할까요? 반려한 내역은 되돌릴 수 없고 승인 봉사시간에 들어가지 않습니다.`,
+      )
+    )
+      return;
+    setBusy(`j-${record.recordId}`);
+    setMessage(null);
+    try {
+      await api.rejectVolunteer(record.recordId);
+      setMessage({ tone: "ok", text: `${record.studentName} · "${record.activityName}"을(를) 반려했습니다.` });
+    } catch (err) {
+      const text =
+        err instanceof ApiError && err.code === "INVALID_STATE"
+          ? "이미 처리된 내역입니다. 목록을 다시 불러왔습니다."
+          : errorMessage(err);
+      setMessage({ tone: "danger", text });
+    } finally {
+      setBusy(null);
+      void reload();
+    }
+  }
+
   async function approveAll(group: Group) {
     const pending = group.records.filter((r) => r.status === "대기");
     if (
@@ -116,7 +140,7 @@ export default function AdminVolunteersPage() {
     <>
       <PageHeader
         title="봉사 승인"
-        description="학생이 등록한 봉사 내역을 승인하거나 승인을 취소합니다. 반려 기능과 승인자 기록은 없습니다."
+        description="학생이 등록한 봉사 내역을 승인·반려하거나 승인을 취소합니다. 반려는 되돌릴 수 없고, 승인자와 반려 사유는 기록하지 않습니다."
         actions={
           <div role="group" aria-label="상태 필터" className="segmented">
             {FILTERS.map((f) => (
@@ -205,14 +229,24 @@ export default function AdminVolunteersPage() {
                           </td>
                           <td className="py-1.5 text-right">
                             {r.status === "대기" ? (
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                disabled={busy !== null}
-                                onClick={() => approveOne(r)}
-                              >
-                                승인
-                              </button>
+                              <span className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  disabled={busy !== null}
+                                  onClick={() => reject(r)}
+                                >
+                                  반려
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  disabled={busy !== null}
+                                  onClick={() => approveOne(r)}
+                                >
+                                  승인
+                                </button>
+                              </span>
                             ) : r.status === "승인" ? (
                               <span className="inline-flex items-center gap-2">
                                 <span className="num text-xs text-muted">

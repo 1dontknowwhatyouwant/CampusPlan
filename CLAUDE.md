@@ -20,7 +20,7 @@
 ### 영역별 현황
 
 - `database/`: `schema/01_schema.sql`(테이블 9개, 로그인 계정 `Account` 포함), `routines/02~04`, `seeds/05~07` 작성됨. MySQL 8.0(Docker)에서 순서대로 실행해 확인했다고 `database/README.md`에 기록되어 있음.
-- `backend/`: 공통 기반만 구현됨(`DBConnectionManager`, `CorsFilter`, `ApiServlet`·`ApiException`·`SqlErrorMapper`·`Validator`·`JsonUtil`, `HealthServlet`)과 로그인(`AuthServlet`, `AuthFilter`, `AccountDao`, `PasswordHasher`)이 구현됨. `GET /api/me`(`StudentServlet`), `GET /api/courses`(`CourseServlet`), `GET /api/me/credits`(`CreditServlet`), `GET /api/me/graduation-check`(`GraduationServlet`), `GET /api/me/semesters`·`enrollments`·`timetable`·`volunteers`가 구현됨. 봉사 쓰기(`POST /api/me/volunteers`)와 관리자 API(`AdminVolunteerServlet`: 목록·승인·승인 취소, `AdminStudentServlet`)도 구현됨. 수강 등록(`POST /api/me/enrollments`, `EnrollmentServlet`), 성적 수정·수강 취소·시간표 칸 등록(`EnrollmentItemServlet`)과 시간표 칸 삭제(`ScheduleServlet`)도 구현됨. 대시보드(`GET /api/me/dashboard`, `DashboardServlet`)도 구현됨. 학기 생성(`POST /api/me/semesters`, `SemesterServlet`)도 구현됨. 회원가입(`POST /api/auth/signup`)과 학과 목록(`GET /api/departments`, `DepartmentServlet`)도 구현됨. README의 폴더 구조는 실제 서블릿 목록과 같습니다.
+- `backend/`: 공통 기반만 구현됨(`DBConnectionManager`, `CorsFilter`, `ApiServlet`·`ApiException`·`SqlErrorMapper`·`Validator`·`JsonUtil`, `HealthServlet`)과 로그인(`AuthServlet`, `AuthFilter`, `AccountDao`, `PasswordHasher`)이 구현됨. `GET /api/me`(`StudentServlet`), `GET /api/courses`(`CourseServlet`), `GET /api/me/credits`(`CreditServlet`), `GET /api/me/graduation-check`(`GraduationServlet`), `GET /api/me/semesters`·`enrollments`·`timetable`·`volunteers`가 구현됨. 봉사 쓰기(`POST /api/me/volunteers`)와 관리자 API(`AdminVolunteerServlet`: 목록·승인·승인 취소·반려, `AdminStudentServlet`)도 구현됨. 수강 등록(`POST /api/me/enrollments`, `EnrollmentServlet`), 성적 수정·수강 취소·시간표 칸 등록(`EnrollmentItemServlet`)과 시간표 칸 삭제(`ScheduleServlet`)도 구현됨. 대시보드(`GET /api/me/dashboard`, `DashboardServlet`)도 구현됨. 학기 생성(`POST /api/me/semesters`, `SemesterServlet`)도 구현됨. 회원가입(`POST /api/auth/signup`)과 학과 목록(`GET /api/departments`, `DepartmentServlet`)도 구현됨. README의 폴더 구조는 실제 서블릿 목록과 같습니다.
 - `frontend/`: 로그인, 회원가입, 학생 화면 5개(대시보드·시간표·학점/성적·봉사시간·졸업요건 진단), 관리자 봉사 승인 화면 구현. `/api/*`는 `next.config.ts`의 rewrites로 `API_ORIGIN`(기본 `http://localhost:8080`)에 넘김. Vercel에 배포해 서버 API와 연결됨(Vercel 경유 API 응답·출처 검사 확인, 배포 사이트에서 화면별 동작 확인은 아직). 자동 테스트는 없음.
 - `docs/`: 요구사항 정의(`REQUIREMENTS.md`), API 명세 초안(`API.md`), ERD(`ERD.md`), 협업 규칙 문서(브랜치·커밋·이슈/PR 컨벤션)가 있음.
 
@@ -43,7 +43,7 @@
 - `06_seed_test.sql`은 초기화 전용이라 같은 DB에 두 번 실행하면 키 중복 오류가 납니다. 스키마가 바뀌면 개발용 DB를 `DROP DATABASE campusplan;` 후 다시 구축합니다.
 - 백엔드 테스트는 API 시나리오 스크립트(`backend/scripts/api_test.py`, 응답을 DB 직접 조회와 대조)뿐이고 JUnit 단위 테스트는 없습니다. 쓰기 테스트는 봉사·학기·수강·시간표 API에 있으며, 만든 행만 지우고 복원을 확인합니다(DB를 바꾸지 않으려면 `--read-only`).
 - 백엔드 코드를 바꾸면 PR 전에 `python3 backend/scripts/api_test.py`를 실행합니다.
-- `03_procedures.sql`에 `CancelVolunteerApproval`(승인 취소)이 추가됐습니다. 이미 만든 DB(로컬·배포 서버)에는 `03_procedures.sql`을 `mysql` CLI로 다시 실행해야 합니다(재실행 가능, 데이터 유지). 로컬 DB와 배포 서버(2026-12-01 확인)에는 적용됨.
+- `03_procedures.sql`에 `CancelVolunteerApproval`(승인 취소)과 `RejectVolunteer`(반려)가 추가됐습니다. 이미 만든 DB(로컬·배포 서버)에는 `03_procedures.sql`을 `mysql` CLI로 다시 실행해야 합니다(재실행 가능, 데이터 유지). `CancelVolunteerApproval`은 로컬 DB와 배포 서버(2026-12-01 확인)에 적용됨. `RejectVolunteer`는 로컬 DB에만 적용됨(2026-12-13), 배포 서버는 아직.
 - 로그인 시도 제한(5회, 15분 잠금)은 서버 메모리에만 있어 서버를 다시 시작하면 풀리고, 세션 만료 시간은 Tomcat 기본값입니다.
 - DB 연결 풀이 없어 요청마다 연결을 새로 엽니다(요청당 1~2번). 시연 규모에서는 문제가 없어 보류했고, 배포하거나 느려지면 `DBConnectionManager`에 HikariCP를 도입합니다(DAO는 바꾸지 않음).
 
