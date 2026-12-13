@@ -2,14 +2,15 @@
 -- 관련 테이블: VolunteerRecord
 -- DELIMITER 는 MySQL Workbench / mysql CLI 용 명령입니다.
 --
--- "누가 승인했는가"는 기록하지 않습니다.
--- 승인 권한 검사(ADMIN 계정만)는 프로시저가 아니라 백엔드의 로그인·역할 검사에서 합니다.
+-- "누가 승인·반려했는가"와 반려 사유는 기록하지 않습니다.
+-- 승인·반려 권한 검사(ADMIN 계정만)는 프로시저가 아니라 백엔드의 로그인·역할 검사에서 합니다.
 
 USE campusplan;
 
 DROP PROCEDURE IF EXISTS ApproveVolunteer;
 DROP PROCEDURE IF EXISTS ApproveAllPendingVolunteer;
 DROP PROCEDURE IF EXISTS CancelVolunteerApproval;
+DROP PROCEDURE IF EXISTS RejectVolunteer;
 
 DELIMITER $$
 
@@ -81,6 +82,23 @@ BEGIN
         approved_at = NULL
     WHERE record_id = p_record_id
       AND status = '승인';
+
+    SET p_updated = ROW_COUNT();
+END$$
+
+-- 4. 봉사활동 한 건 반려 (대기 상태인 경우만)
+--    반려된 내역은 승인 봉사시간(VolunteerSummary)에 들어가지 않고, 되돌리는 기능은 없습니다.
+--    p_updated: 실제로 반려된 건수 (0 이면 없는 기록이거나 이미 처리된 기록)
+CREATE PROCEDURE RejectVolunteer(
+    IN  p_record_id INT,
+    OUT p_updated   INT
+)
+BEGIN
+    UPDATE VolunteerRecord
+    SET status = '반려',
+        approved_at = NULL
+    WHERE record_id = p_record_id
+      AND status = '대기';
 
     SET p_updated = ROW_COUNT();
 END$$

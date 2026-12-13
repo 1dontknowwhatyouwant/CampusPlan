@@ -17,6 +17,7 @@ import java.util.List;
  *  GET  /api/admin/volunteers?status=         모든 학생의 봉사 내역
  *  POST /api/admin/volunteers/{recordId}/approve         봉사 내역 1건 승인
  *  POST /api/admin/volunteers/{recordId}/cancel-approval 승인 취소 (승인 -> 대기)
+ *  POST /api/admin/volunteers/{recordId}/reject          봉사 내역 1건 반려 (대기 -> 반려)
  */
 @WebServlet("/api/admin/volunteers/*")
 public class AdminVolunteerServlet extends ApiServlet {
@@ -24,6 +25,8 @@ public class AdminVolunteerServlet extends ApiServlet {
     private static final List<String> STATUSES = List.of("대기", "승인", "반려");
     private static final String APPROVE = "approve";
     private static final String CANCEL_APPROVAL = "cancel-approval";
+    private static final String REJECT = "reject";
+    private static final List<String> ACTIONS = List.of(APPROVE, CANCEL_APPROVAL, REJECT);
 
     private final VolunteerDao volunteerDao = new VolunteerDao();
 
@@ -50,6 +53,9 @@ public class AdminVolunteerServlet extends ApiServlet {
             if (APPROVE.equals(parts[1])) {
                 volunteerDao.approve(recordId);
                 JsonUtil.write(response, 200, new ApproveResult(recordId, "승인"));
+            } else if (REJECT.equals(parts[1])) {
+                volunteerDao.reject(recordId);
+                JsonUtil.write(response, 200, new ApproveResult(recordId, "반려"));
             } else {
                 volunteerDao.cancelApproval(recordId);
                 JsonUtil.write(response, 200, new ApproveResult(recordId, "대기"));
@@ -67,7 +73,7 @@ public class AdminVolunteerServlet extends ApiServlet {
         return path == null || "/".equals(path);
     }
 
-    /** /api/admin/volunteers/{recordId}/{approve|cancel-approval} 이면 [recordId, 동작], 아니면 null */
+    /** /api/admin/volunteers/{recordId}/{approve|cancel-approval|reject} 이면 [recordId, 동작], 아니면 null */
     private static String[] actionPathParts(HttpServletRequest request) {
         String path = request.getPathInfo();
         if (path == null) {
@@ -75,6 +81,6 @@ public class AdminVolunteerServlet extends ApiServlet {
         }
         String[] parts = path.substring(1).split("/");
         return parts.length == 2 && !parts[0].isEmpty()
-                && (APPROVE.equals(parts[1]) || CANCEL_APPROVAL.equals(parts[1])) ? parts : null;
+                && ACTIONS.contains(parts[1]) ? parts : null;
     }
 }
