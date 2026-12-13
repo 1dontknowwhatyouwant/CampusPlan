@@ -5,6 +5,7 @@
 ## 프로젝트 문서
 
 - [요구사항 정의](REQUIREMENTS.md)
+- [ERD](ERD.md)
 - [API 명세](API.md)
 - [화면 설계](screens.md)
 
