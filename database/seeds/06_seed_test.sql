@@ -90,7 +90,7 @@ VALUES
     (SELECT course_id FROM Course WHERE code = 'TEST-SW201'), '항공소프트웨어공학과', 2023, NULL, FALSE, '시연용 임시값');
 
 -- 8. 로그인 계정 테스트 데이터 (개발·시연용)
---    테스트 비밀번호는 세 계정 모두 'campusplan-test' 입니다. 실제 계정이 아닙니다.
+--    테스트 비밀번호 변경 완료. 저장소에 올리지 않습니다.
 --    password_hash 형식: pbkdf2_sha256$반복횟수$salt(hex)$hash(hex)  (PBKDF2-HMAC-SHA256, 키 길이 32바이트)
 --    student1 / student2 : 학생 1, 2 에 연결된 학생 계정
 --    admin               : 학생에 연결되지 않은 관리자 계정 (봉사 내역 승인 등)
