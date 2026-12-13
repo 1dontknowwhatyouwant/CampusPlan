@@ -105,12 +105,19 @@ export function TimetableGrid({
   );
 }
 
+// 전역 word-break: keep-all 때문에 띄어쓰기 없는 긴 과목명이 줄바꿈되지 않고 잘리므로,
+// 칸 안에서는 글자 단위로 줄을 바꿉니다(break-all). 전체 이름은 title로도 보여 줍니다.
 function CellText({ cell, compact }: { cell: GridCell; compact: boolean }) {
   return (
     <>
-      <span className={`block leading-tight font-semibold ${compact ? "line-clamp-1" : "line-clamp-2"}`}>{cell.entry.courseName}</span>
+      <span
+        title={cell.entry.courseName}
+        className={`block leading-tight font-semibold break-all ${compact ? "line-clamp-1" : "line-clamp-3"}`}
+      >
+        {cell.entry.courseName}
+      </span>
       {!compact && cell.slot.room && (
-        <span className="line-clamp-1 block text-xs opacity-80">{cell.slot.room}</span>
+        <span className="line-clamp-1 block text-xs break-all opacity-80">{cell.slot.room}</span>
       )}
     </>
   );
