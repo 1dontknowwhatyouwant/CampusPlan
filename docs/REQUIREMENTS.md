@@ -25,7 +25,7 @@ CampusPlan의 기능 요구사항과 범위를 정리한 문서입니다. 프로
 | FR-02 | 과목·학기 관리 | 과목 정보 조회, 학기 생성 및 학기별 과목 구성 | 기본 테이블 | 높음 |
 | FR-03 | 시간표 | 요일·교시·강의실을 기준으로 학기별 주간 시간표 표시 (담당교수는 현재 DB에 저장하지 않음) | JOIN 조회 | 높음 |
 | FR-04 | 학점 현황 | 성적 입력·수정 시 이수 완료 여부를 자동 판별하고 누적·전공·교양 학점을 집계 | Trigger, View | 높음 |
-| FR-05 | 봉사시간 관리 | 봉사활동 내역 등록, 대기 상태 내역의 일괄 승인, 승인된 시간 합산 | Procedure, View | 중간 |
+| FR-05 | 봉사시간 관리 | 봉사활동 내역 등록, 대기 상태 내역의 일괄 승인·반려, 승인된 시간 합산 | Procedure, View | 중간 |
 | FR-06 | 졸업요건 진단 | 학점 기준, 필수과목 이수 여부, 봉사시간 기준 대비 부족 항목을 기준별로 표시 | View | 높음 |
 | FR-07 | 대시보드 | 이번 주 시간표, 학점 요약, 졸업 진단 결과 요약 표시 | View 조회 | 중간 |
 | FR-08 | 로그인 | 아이디·비밀번호 로그인과 로그아웃, 학생 회원가입, 학생·관리자 역할에 따른 접근 구분 | 기본 테이블 | 높음 |
@@ -76,7 +76,7 @@ CampusPlan의 기능 요구사항과 범위를 정리한 문서입니다. 프로
 | --- | --- |
 | `Student.total_credits`, `total_volunteer_hours` 컬럼에 누적값 저장 | 누적값을 저장하지 않고 View(`CreditSummary`, `VolunteerSummary`)로 계산 |
 | 트리거 `trg_before/after_enrollment_update`가 `Student.total_credits` 갱신 | 트리거 `trg_enrollment_insert`, `trg_enrollment_update`가 `completed`만 판정 |
-| 프로시저 `sp_approve_volunteer_hours` | `ApproveVolunteer`(내역 1건), `ApproveAllPendingVolunteer`(학생 단위 일괄) |
+| 프로시저 `sp_approve_volunteer_hours` | `ApproveVolunteer`(내역 1건), `ApproveAllPendingVolunteer`(학생 단위 일괄), `RejectVolunteer`(내역 1건 반려) |
 | 뷰 `v_graduation_status` (PASS/INCOMPLETE 한 행) | 뷰 `GraduationCheck` (학생 × 졸업 규칙, 규칙별 `is_met`) |
 | `Volunteer` 테이블, 상태 `PENDING`/`APPROVED` | `VolunteerRecord` 테이블, 상태 `대기`/`승인`/`반려` |
 | `Graduation_Rule`에 학과별 기준 컬럼(총·전공·봉사 등) | `GraduationRule`을 규칙 종류별 행으로 저장(학부·학과·입학년도 구간으로 적용) |
@@ -112,7 +112,7 @@ CampusPlan의 기능 요구사항과 범위를 정리한 문서입니다. 프로
 | 교양 세부 졸업 기준 | 교양필수 과목 이수 여부는 2023~2026학번만 진단한다(2022학번 이전은 폐지·대체 과목 해석이 확실하지 않아 제외). `융합적사고와글쓰기`, `대학생활세미나`는 과목 자료(2026-2 시간표)에 없어 진단하지 않고, `지역사회와봉사`의 사회봉사 인증도 진단하지 않는다. 교양필수·교양선택 세부 최소학점과 교양선택 핵심역량 영역 조건은 아직 규칙으로 구현하지 않았다. |
 | 봉사 시간 기준 | 조사 자료(`data_sources/graduation_requirements.md`)에 사회봉사 30시간이 있으나 공식 근거가 확인되지 않았다. |
 | 필수 과목 규칙 | 항공소프트웨어공학과의 `항공소프트웨어프로젝트1·2`는 공식 규정에 있으나, 조건부 필수와 인턴 예외를 처리하는 방식이 정해지지 않았다. |
-| 봉사 승인 | 승인은 관리자 계정이 한다. 누가 승인했는지는 DB에 기록하지 않는다. `반려` 상태는 DB에 있으나 반려 처리 기능은 없다. |
+| 봉사 승인 | 승인은 관리자 계정이 한다. 관리자는 대기 내역을 반려할 수도 있다(`RejectVolunteer`, 되돌리기 없음). 누가 승인·반려했는지와 반려 사유는 DB에 기록하지 않는다. |
 | 학과 데이터 출처 | 입학년도 2026(`admission2028.pdf`)과 2019(`admission2017.pdf`) 출처 URL의 연도가 파일명과 맞는지 확인이 필요하다. |
 | 학과명 불일치 | 졸업학점표의 `첨단항공공학과`와 모집자료의 `첨단항공학과`를 같은 학과로 보고 입력했다. 같은 학과인지 확인이 필요하다. |
 | 성적 척도·이수 기준·학기 상태값 | 임시 가정이다. |

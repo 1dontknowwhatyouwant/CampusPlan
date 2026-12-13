@@ -181,6 +181,11 @@ export const api = {
       `/admin/volunteers/${recordId}/cancel-approval`,
       { method: "POST" },
     ),
+  rejectVolunteer: (recordId: number) =>
+    request<{ recordId: number; status: VolunteerStatus }>(
+      `/admin/volunteers/${recordId}/reject`,
+      { method: "POST" },
+    ),
   approveAll: (studentId: number) =>
     request<{ approvedCount: number; totalApprovedHours: number }>(
       `/admin/students/${studentId}/volunteers/approve-all`,

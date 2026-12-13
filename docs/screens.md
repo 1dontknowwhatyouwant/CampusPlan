@@ -143,7 +143,8 @@
 - 건별 승인: `POST /api/admin/volunteers/{recordId}/approve`. 409 `INVALID_STATE`면 이미 처리된 내역이라고 안내하고 목록을 다시 조회합니다.
 - 학생별 일괄 승인: 확인 창 → `POST /api/admin/students/{studentId}/volunteers/approve-all`. 결과의 승인 건수와 시간을 보여줍니다.
 - 승인 취소: 승인된 내역의 행에서 확인 창 → `POST /api/admin/volunteers/{recordId}/cancel-approval`. 내역이 `대기`로 돌아가고 승인 봉사시간에서 빠집니다. 409 `INVALID_STATE`면 승인 상태가 아니라고 안내하고 목록을 다시 조회합니다.
-- 반려 기능은 API가 없어 만들지 않습니다. 승인자 기록도 남지 않습니다.
+- 반려: 대기 내역의 행에서 확인 창 → `POST /api/admin/volunteers/{recordId}/reject`. 반려는 되돌릴 수 없다고 확인 창에서 알립니다. 409 `INVALID_STATE`면 이미 처리된 내역이라고 안내하고 목록을 다시 조회합니다.
+- 승인자와 반려 사유는 기록하지 않습니다.
 
 ## 4. 정하지 않은 사항
 

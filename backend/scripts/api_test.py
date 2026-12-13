@@ -675,7 +675,41 @@ def test_volunteer_writes():
         status, _, body = admin.call("GET", f"/api/admin/volunteers/{rid}/approve")
         check("승인 경로에 GET -> 405", status == 405 and error_code(body) == "METHOD_NOT_ALLOWED", (status, body))
         status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/reject")
+        check("승인 내역 반려 -> 409 INVALID_STATE", status == 409 and error_code(body) == "INVALID_STATE",
+              (status, body))
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{rid}/x")
         check("없는 하위 경로 -> 404", status == 404 and error_code(body) == "NOT_FOUND", (status, body))
+
+        # 반려 (대기 -> 반려). 새 대기 내역을 하나 더 만들어 시험한다.
+        status, _, body = student1.call("POST", "/api/me/volunteers", {**good, "hours": 1})
+        jid = body.get("recordId")
+        check("반려용 내역 등록 201", status == 201 and isinstance(jid, int), (status, body))
+        hours_before_reject = student1.call("GET", "/api/me/volunteers")[2]["approvedHours"]
+        status, _, body = student1.call("POST", f"/api/admin/volunteers/{jid}/reject")
+        check("학생이 반려 -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{jid}/reject",
+                                     headers={"Origin": "http://localhost:5173"})
+        check("허용되지 않은 Origin 반려 -> 403", status == 403 and error_code(body) == "FORBIDDEN", (status, body))
+        row = db("SELECT status FROM VolunteerRecord WHERE record_id = %d", jid)
+        check("거부된 반려는 상태 그대로", row == [["대기"]], row)
+        status, _, body = admin.call("POST", f"/api/admin/volunteers/{jid}/reject")
+        check("반려 200", status == 200 and body == {"recordId": jid, "status": "반려"}, (status, body))
+        row = db("SELECT status, approved_at IS NULL FROM VolunteerRecord WHERE record_id = %d", jid)
+        check("DB 반려 상태·승인 시각 없음", row == [["반려", "1"]], row)
+        hours_after_reject = student1.call("GET", "/api/me/volunteers")[2]["approvedHours"]
+        check("반려 후 승인 시간 합계 그대로 (View)", hours_after_reject == hours_before_reject,
+              (hours_before_reject, hours_after_reject))
+        _, _, body = student1.call("GET", "/api/me/volunteers?status=" + q("반려"))
+        check("학생 반려 필터에 포함", any(r["recordId"] == jid and r["status"] == "반려" for r in body["records"]),
+              body["records"][:3])
+        for action in ("reject", "approve", "cancel-approval"):
+            status, _, body = admin.call("POST", f"/api/admin/volunteers/{jid}/{action}")
+            check(f"반려 내역 {action} -> 409 INVALID_STATE",
+                  status == 409 and error_code(body) == "INVALID_STATE", (status, body))
+        status, _, body = admin.call("POST", "/api/admin/volunteers/999999/reject")
+        check("없는 내역 반려 -> 404", status == 404 and error_code(body) == "NOT_FOUND", (status, body))
+        status, _, body = admin.call("GET", f"/api/admin/volunteers/{jid}/reject")
+        check("반려 경로에 GET -> 405", status == 405 and error_code(body) == "METHOD_NOT_ALLOWED", (status, body))
         status, _, body = admin.call("POST", "/api/admin/volunteers")
         check("목록 경로에 POST -> 405", status == 405 and error_code(body) == "METHOD_NOT_ALLOWED", (status, body))
         for path in ("/api/admin/volunteers/approve", "/api/admin/volunteers//approve"):
