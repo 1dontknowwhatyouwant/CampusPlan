@@ -4,7 +4,7 @@
 
 > 이 구성은 로컬 Docker에서 기동·로그인·HTTPS 쿠키(`Secure`) 동작까지 확인했고, GCP 서버에 올려 Vercel 프론트와 연결하는 것까지 확인했습니다(2026-12-10: Vercel 경유 `/api/health` 200, 허용 출처 요청 통과, 다른 출처 403).
 >
-> **현재 배포된 서버는 없습니다.** 비용 문제로 2027-01-01에 GCP VM·디스크·고정 IP·스냅샷을 모두 삭제했습니다. 다시 배포하려면 아래 절차를 처음부터 진행하고, 서버 주소가 바뀌므로 `SITE_ADDRESS`와 Vercel의 `API_ORIGIN`을 새 주소로 설정합니다(5절).
+> **현재 배포된 서버는 없습니다.** 비용 문제로 2027-01-01에 GCP VM·디스크·고정 IP·스냅샷을 모두 삭제했습니다. 다시 배포하려면 아래 절차를 처음부터 진행하고, 서버 주소가 바뀌므로 `SITE_ADDRESS`와 Vercel의 `API_ORIGIN`을 새 주소로 설정합니다(5절). 지금은 프론트엔드만 목업으로 배포하므로 이 절차는 백엔드를 다시 쓸 때만 필요합니다.
 
 ## 1. 구성
 
@@ -87,7 +87,7 @@ docker compose up -d mysql                 # 이후는 위 순서대로 비밀�
 
 로그인 쿠키가 `SameSite=Lax`라서, 프론트엔드와 API 주소가 다르면 브라우저가 쿠키를 보내지 않습니다. 그래서 프론트에서 `/api/*`를 같은 주소로 호출하고, Next.js가 서버 쪽에서 백엔드로 넘기게 합니다.
 
-이 설정은 `frontend/next.config.ts`의 `rewrites`에 있습니다. `API_ORIGIN`이 없으면 `http://localhost:8080`으로 넘깁니다.
+이 설정은 `frontend/next.config.ts`의 `rewrites`에 있습니다. 프론트는 기본이 목업이라, Vercel 환경 변수에 `NEXT_PUBLIC_API_MODE=server`를 넣어야 이 설정이 켜집니다. `API_ORIGIN`이 없으면 `http://localhost:8080`으로 넘깁니다.
 
 - Vercel 환경 변수 `API_ORIGIN`에 `https://<SITE_ADDRESS>`를 넣습니다(끝에 `/` 없이, Production 환경에 체크). rewrites 주소는 빌드할 때 정해지므로, 값을 넣거나 바꾼 뒤에는 Deployments에서 Redeploy해야 반영됩니다.
 - Vercel 프로젝트의 Root Directory는 `frontend`입니다.
