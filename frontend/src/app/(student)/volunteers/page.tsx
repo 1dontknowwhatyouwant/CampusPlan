@@ -66,8 +66,9 @@ function VolunteerForm({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="grid gap-3 sm:grid-cols-[1fr_10rem_7rem_auto] sm:items-end">
-        <div>
+      {/* 카드가 좁은 너비에서는 활동명을 한 줄 전체로 두고, 넓어지면 한 줄에 모두 둡니다. */}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end xl:grid-cols-[minmax(0,1fr)_10rem_7rem_auto]">
+        <div className="sm:col-span-full xl:col-span-1">
           <label htmlFor="v-name" className="mb-2 block text-sm font-semibold text-ink-soft">
             활동명
           </label>

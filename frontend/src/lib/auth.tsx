@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, ApiError, setUnauthenticatedHandler } from "./api";
+import { demoLogin } from "./mock/mockApi";
 import type { Account, Role } from "./types";
 
 type AuthState =
@@ -16,6 +17,8 @@ type AuthState =
 interface AuthContextValue {
   state: AuthState;
   login: (loginId: string, password: string) => Promise<Account>;
+  /** 목업에서만 씁니다. 샘플 계정으로 비밀번호 없이 로그인합니다. */
+  loginDemo: (loginId: string) => Promise<Account>;
   signup: (body: SignupInput) => Promise<Account>;
   logout: () => Promise<void>;
   retry: () => void;
@@ -68,6 +71,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return account;
   }, []);
 
+  const loginDemo = useCallback(async (loginId: string) => {
+    const account = await demoLogin(loginId);
+    setState({ status: "signed-in", account });
+    return account;
+  }, []);
+
   // 가입하면 서버가 바로 로그인 세션을 만듭니다.
   const signup = useCallback(async (body: SignupInput) => {
     const account = await api.signup(body);
@@ -91,8 +100,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [check]);
 
   const value = useMemo(
-    () => ({ state, login, signup, logout, retry }),
-    [state, login, signup, logout, retry],
+    () => ({ state, login, loginDemo, signup, logout, retry }),
+    [state, login, loginDemo, signup, logout, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

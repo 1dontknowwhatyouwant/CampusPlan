@@ -124,7 +124,7 @@ export default function AdminVolunteersPage() {
       const result = await api.approveAll(group.studentId);
       setMessage({
         tone: "ok",
-        text: `${group.studentName}: ${result.approvedCount}건, ${formatNumber(result.totalApprovedHours)}시간을 승인했습니다.`,
+        text: `${group.studentName}: ${result.approvedCount}건을 승인했습니다. 누적 승인 시간은 ${formatNumber(result.totalApprovedHours)}시간입니다.`,
       });
     } catch (err) {
       setMessage({ tone: "danger", text: errorMessage(err) });

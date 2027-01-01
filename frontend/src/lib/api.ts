@@ -1,5 +1,9 @@
-// 백엔드 API 호출 모듈. 같은 출처의 /api/* 만 부르고(next.config.ts 의 rewrites 가 백엔드로 넘김),
+// API 호출 모듈. 기본은 백엔드 없이 브라우저에서 동작하는 목업(mock/mockApi.ts)이고,
+// NEXT_PUBLIC_API_MODE=server 로 빌드하면 백엔드를 부릅니다. 화면은 어느 쪽이든 api 만 씁니다.
+// 백엔드를 쓸 때는 같은 출처의 /api/* 만 부르고(next.config.ts 의 rewrites 가 백엔드로 넘김),
 // 오류는 { error: { code, message } } 를 ApiError 로 바꿔 던집니다. 계산은 하지 않습니다.
+import { ApiError } from "./apiError";
+import { createMockApi } from "./mock/mockApi";
 import type {
   Account,
   AdminVolunteerRecord,
@@ -24,16 +28,10 @@ import type {
 
 export const GENERIC_ERROR = "요청을 처리하지 못했습니다";
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+export { ApiError };
+
+/** 목업으로 동작하는지. 샘플 데이터 안내와 샘플 계정 버튼을 보여 줄 때 씁니다. */
+export const IS_MOCK = process.env.NEXT_PUBLIC_API_MODE !== "server";
 
 /** 세션이 없거나 만료된 응답(401 UNAUTHENTICATED)을 받았을 때 부를 함수. AuthProvider 가 등록합니다. */
 let onUnauthenticated: (() => void) | null = null;
@@ -113,7 +111,7 @@ export function errorMessage(error: unknown): string {
   return GENERIC_ERROR;
 }
 
-export const api = {
+const serverApi = {
   // 인증
   login: (loginId: string, password: string) =>
     request<Account>("/auth/login", {
@@ -192,3 +190,7 @@ export const api = {
       { method: "POST" },
     ),
 };
+
+export type Api = typeof serverApi;
+
+export const api: Api = IS_MOCK ? createMockApi(() => onUnauthenticated?.()) : serverApi;

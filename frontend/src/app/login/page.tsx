@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, errorMessage } from "@/lib/api";
+import { ApiError, IS_MOCK, errorMessage } from "@/lib/api";
 import { AuthLayout } from "@/components/AuthLayout";
+import { DemoAccounts } from "@/components/DemoAccounts";
 import { homeFor, useAuth } from "@/lib/auth";
 
 function loginErrorMessage(error: unknown) {
@@ -43,6 +44,8 @@ export default function LoginPage() {
     } catch (err) {
       setError(loginErrorMessage(err));
       setLocked(err instanceof ApiError && err.code === "TOO_MANY_ATTEMPTS");
+    } finally {
+      // 로그아웃하고 돌아와도 이 화면의 상태가 보존되므로 성공해도 비운다.
       setPassword("");
       setSubmitting(false);
     }
@@ -50,84 +53,87 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <form onSubmit={onSubmit} className="w-full max-w-sm" noValidate>
-        <h1 className="text-[1.625rem] font-bold tracking-[-0.02em]">로그인</h1>
-        <p className="mt-1 text-sm text-muted">
-          아이디와 비밀번호를 입력하세요.
-        </p>
-
-        <div className="mt-8 space-y-4">
-          <div>
-            <label
-              htmlFor="loginId"
-              className="mb-2 block text-sm font-semibold text-ink-soft"
-            >
-              아이디
-            </label>
-            <input
-              id="loginId"
-              name="loginId"
-              className="field"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={loginId}
-              onChange={(e) => setLoginId(e.target.value)}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-2 block text-sm font-semibold text-ink-soft"
-            >
-              비밀번호
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              className="field"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className={`mt-4 rounded-md px-3 py-2 text-sm ${
-              locked ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger"
-            }`}
-          >
-            {error}
+      <div className="w-full max-w-sm">
+        <form onSubmit={onSubmit} noValidate>
+          <h1 className="text-[1.625rem] font-bold tracking-[-0.02em]">로그인</h1>
+          <p className="mt-1 text-sm text-muted">
+            아이디와 비밀번호를 입력하세요.
           </p>
-        )}
 
-        <button
-          type="submit"
-          className="btn btn-primary mt-7 min-h-[3.25rem] w-full text-base"
-          disabled={
-            submitting ||
-            !loginId.trim() ||
-            !password ||
-            state.status === "loading"
-          }
-        >
-          {submitting ? "로그인 중…" : "로그인"}
-        </button>
+          <div className="mt-8 space-y-4">
+            <div>
+              <label
+                htmlFor="loginId"
+                className="mb-2 block text-sm font-semibold text-ink-soft"
+              >
+                아이디
+              </label>
+              <input
+                id="loginId"
+                name="loginId"
+                className="field"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-2 block text-sm font-semibold text-ink-soft"
+              >
+                비밀번호
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                className="field"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+          </div>
 
-        <p className="mt-6 text-sm text-muted">
-          계정이 없으면{" "}
-          <Link href="/signup" className="text-link">
-            회원가입
-          </Link>
-          을 하세요. 비밀번호 찾기는 제공하지 않습니다.
-        </p>
-      </form>
+          {error && (
+            <p
+              role="alert"
+              className={`mt-4 rounded-md px-3 py-2 text-sm ${
+                locked ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger"
+              }`}
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary mt-7 min-h-[3.25rem] w-full text-base"
+            disabled={
+              submitting ||
+              !loginId.trim() ||
+              !password ||
+              state.status === "loading"
+            }
+          >
+            {submitting ? "로그인 중…" : "로그인"}
+          </button>
+
+          <p className="mt-6 text-sm text-muted">
+            계정이 없으면{" "}
+            <Link href="/signup" className="text-link">
+              회원가입
+            </Link>
+            을 하세요. 비밀번호 찾기는 제공하지 않습니다.
+          </p>
+        </form>
+        {IS_MOCK && <DemoAccounts />}
+      </div>
     </AuthLayout>
   );
 }
