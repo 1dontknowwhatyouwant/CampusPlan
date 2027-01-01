@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { IS_MOCK } from "@/lib/api";
 import { useAuth, useRequireRole } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { ErrorNotice, Loading } from "./ui";
@@ -96,6 +97,8 @@ export function AppShell({ role, children }: { role: Role; children: React.React
   async function onLogout() {
     setLoggingOut(true);
     await logout();
+    // 화면을 옮겨도 이 컴포넌트의 상태가 보존되므로, 다시 로그인했을 때 버튼이 잠겨 있지 않게 되돌린다.
+    setLoggingOut(false);
   }
 
   return (
@@ -166,7 +169,14 @@ export function AppShell({ role, children }: { role: Role; children: React.React
         id="main"
         className={`min-w-0 px-4 pt-3 sm:px-6 lg:px-10 lg:py-10 ${showTabs ? "pb-28 lg:pb-10" : "pb-10"}`}
       >
-        <div className="mx-auto max-w-5xl">{children}</div>
+        <div className="mx-auto max-w-5xl">
+          {IS_MOCK && (
+            <p className="mb-4 px-1 text-sm text-muted">
+              시연용 샘플 데이터입니다. 실제 학생 기록이 아니며, 바꾼 내용은 이 브라우저에만 저장됩니다.
+            </p>
+          )}
+          {children}
+        </div>
       </main>
 
       {/* 좁은 화면: 아래쪽 탭 */}

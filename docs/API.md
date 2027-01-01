@@ -2,6 +2,8 @@
 
 CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. [요구사항 정의](REQUIREMENTS.md)의 기능 번호(FR-xx)를 기준으로 하고, 필드는 `database/`의 스키마·View·Procedure와 맞췄습니다. 설계 문서이며, 구현된 API는 `GET /api/health`, 인증(`/api/auth/login`, `/api/auth/signup`, `/api/auth/logout`, `/api/auth/me`), `GET /api/departments`, `GET /api/me`, `GET /api/courses`, `GET /api/me/credits`, `GET /api/me/graduation-check`, `GET /api/me/semesters`, `GET /api/me/enrollments`, `GET /api/me/timetable`, `GET /api/me/volunteers`, `POST /api/me/volunteers`, 관리자 봉사 API(`GET /api/admin/volunteers`, `POST /api/admin/volunteers/{recordId}/approve`, `POST /api/admin/volunteers/{recordId}/cancel-approval`, `POST /api/admin/volunteers/{recordId}/reject`, `POST /api/admin/students/{studentId}/volunteers/approve-all`), 수강·시간표·성적 쓰기 API(`POST /api/me/enrollments`, `PATCH`·`DELETE /api/enrollments/{enrollmentId}`, `POST /api/enrollments/{enrollmentId}/schedules`, `DELETE /api/schedules/{scheduleId}`), `GET /api/me/dashboard`, `POST /api/me/semesters`이고 모든 엔드포인트가 구현됐습니다.
 
+> 현재 배포된 프론트엔드는 백엔드 대신 이 명세를 따르는 브라우저 목업(`frontend/src/lib/mock/`)을 씁니다. API를 바꾸면 목업도 함께 고칩니다.
+
 ## 1. 공통 규칙
 
 ### 인증과 권한
@@ -40,7 +42,7 @@ CampusPlan 백엔드(Java Servlet REST API)의 엔드포인트 초안입니다. 
 | 날짜 | `yyyy-MM-dd` |
 | 숫자 | 학점·봉사시간은 JSON 숫자 (DB `DECIMAL`은 소수 1자리까지) |
 | 불리언 | DB의 0/1은 `true`/`false`로 변환 |
-| 계산 | 학점 합계·이수 여부·충족 여부는 DB(View·Trigger·Procedure)가 계산한 값을 그대로 전달합니다. 백엔드·프론트엔드에서 다시 계산하지 않습니다. |
+| 계산 | 학점 합계·이수 여부·충족 여부는 DB(View·Trigger·Procedure)가 계산한 값을 그대로 전달합니다. 백엔드·프론트엔드에서 다시 계산하지 않습니다. (예외: 서버 없이 시연하는 목업은 같은 규칙을 옮겨 계산) |
 
 ### 오류 응답
 

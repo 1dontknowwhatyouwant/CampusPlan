@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AuthLayout } from "@/components/AuthLayout";
-import { ApiError, api, errorMessage } from "@/lib/api";
+import { ApiError, IS_MOCK, api, errorMessage } from "@/lib/api";
 import { homeFor, useAuth } from "@/lib/auth";
 import type { Department } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -87,9 +87,12 @@ export default function SignupPage() {
         name: name.trim(),
         departmentId: Number(departmentId),
       });
-      // 이동은 위 effect 가 처리합니다.
+      // 이동은 위 effect 가 처리합니다. 이 화면의 상태가 보존되므로 비밀번호를 비워 둔다.
+      setPassword("");
+      setPasswordConfirm("");
     } catch (err) {
       setError(signupErrorMessage(err));
+    } finally {
       setSubmitting(false);
     }
   }
@@ -100,6 +103,8 @@ export default function SignupPage() {
         <h1 className="text-[1.625rem] font-bold tracking-[-0.02em]">회원가입</h1>
         <p className="mt-1 text-sm text-muted">
           학생 계정을 만듭니다. 가입하면 바로 로그인됩니다.
+          {IS_MOCK &&
+            " 시연용이라 계정과 입력한 내용은 이 브라우저에만 저장되니, 다른 곳에서 쓰는 비밀번호는 넣지 마세요."}
         </p>
 
         <div className="mt-8 space-y-4">
